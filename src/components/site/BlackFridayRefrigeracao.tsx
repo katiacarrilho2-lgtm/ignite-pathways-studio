@@ -84,7 +84,7 @@ export function BlackFridayRefrigeracao({ whatsapp }: { whatsapp: string }) {
           <div className="mt-8 mx-auto max-w-md rounded-2xl border-2 p-6" style={{ borderColor: "#f5a300", background: "#111" }}>
             <div className="text-sm uppercase font-bold opacity-80">Combo 5 cursos por apenas</div>
             <div className="text-5xl md:text-6xl font-black" style={{ color: "#f5a300" }}>R$ 1.290</div>
-            <div className="mt-1 font-bold" style={{ color: "#38d6ff" }}>ou em até 12x de R$ 107,50 no cartão</div>
+            <div className="mt-1 font-bold" style={{ color: "#38d6ff" }}>em até 12x no cartão</div>
             <div className="mt-5 grid gap-3">
               <Button asChild variant="hero" className="h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT}>📝 Fazer minha pré-matrícula</a></Button>
             </div>
