@@ -275,7 +275,7 @@ const Matricula = () => {
             {pagarLink ? (
               <div className="space-y-3">
                 {mercadoPago && <p className="text-sm text-muted-foreground">Pagamento com Pix ou cartão em até 12x no Mercado Pago.</p>}
-                <Button asChild variant="hero" size="lg" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />{mercadoPago ? "Pagar com Mercado Pago" : "Pagar e garantir minha vaga"}</a></Button>
+                <Button asChild variant="hero" size="lg" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />{mercadoPago ? "Pagar" : "Pagar e garantir minha vaga"}</a></Button>
               </div>
             ) : (
               <Button asChild variant="hero"><Link to="/cursos">Ver outros cursos</Link></Button>
@@ -318,14 +318,6 @@ const Matricula = () => {
               ))}
             </ul>
           </Card>
-        )}
-
-        {mercadoPago && (
-          <section aria-label="Pagamento via Mercado Pago" className="space-y-3 border-y border-border py-5">
-            <h2 className="flex items-center gap-2 font-semibold text-primary"><CreditCard className="size-5 shrink-0" />Pagamento via Mercado Pago</h2>
-            <p className="text-sm text-muted-foreground">Pix ou cartão de crédito em até 12x.</p>
-            <Button asChild variant="hero" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />Pagar com Mercado Pago</a></Button>
-          </section>
         )}
 
         <form onSubmit={submit} className="space-y-6">
@@ -476,6 +468,13 @@ const Matricula = () => {
             <ShieldCheck className="size-3" /> Seus dados são tratados com segurança e usados apenas para sua matrícula.
           </p>
         </form>
+        {mercadoPago && (
+          <section aria-label="Pagamento via Mercado Pago" className="space-y-3 border-t border-border py-5">
+            <h2 className="flex items-center gap-2 font-semibold text-primary"><CreditCard className="size-5 shrink-0" />Pagar</h2>
+            <p className="text-sm text-muted-foreground">Mercado Pago — Pix ou cartão de crédito em até 12x.</p>
+            <Button asChild variant="hero" size="lg" className="w-full h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />Pagar</a></Button>
+          </section>
+        )}
       </div>
     </section>
   );

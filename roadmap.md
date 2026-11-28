@@ -1,6 +1,7 @@
 # Roadmap — Rede Multplick
 
 ## Pagamento da campanha na pré-matrícula
+- [x] Campanha direciona à pré-matrícula, sem captura para WhatsApp; botão Pagar no final da ficha e após envio, com o link Mercado Pago fornecido.
 - [x] Pagamento direto retirado do banner; Mercado Pago disponível na ficha do combo (inclusive link original), com Pix/cartão e seleção de forma de pagamento. Três testes passaram; navegação conferida na prévia, sem efetuar pagamento.
 
 ## Envio de vídeo nas aulas

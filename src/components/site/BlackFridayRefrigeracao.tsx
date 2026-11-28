@@ -1,10 +1,4 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { MessageCircle, Loader2, Zap } from "lucide-react";
-import { toast } from "sonner";
 import { REFRIGERACAO_COMBO_ENROLLMENT } from "@/lib/refrigeracaoCombo";
 import { Button } from "@/components/ui/button";
 
@@ -25,34 +19,11 @@ function useCountdown() {
   return [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
 }
 
-export function BlackFridayRefrigeracao({ whatsapp }: { whatsapp: string }) {
+export function BlackFridayRefrigeracao(_props: { whatsapp: string }) {
   const [d, h, m, s] = useCountdown();
-  const [open, setOpen] = useState(false);
-  const [nome, setNome] = useState(""); const [tel, setTel] = useState(""); const [busy, setBusy] = useState(false);
   const ativo = Date.now() < FIM;
 
-  const enviar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (nome.trim().length < 2 || tel.replace(/\D/g, "").length < 10) return toast.error("Informe nome e WhatsApp com DDD");
-    setBusy(true);
-    const win = window.open("about:blank", "_blank");
-    const { error } = await supabase.rpc("store_registrar_interesse", { _tipo: "interesse", _dados: {
-      nome: nome.trim(), whatsapp: tel, curso: "Black Friday Combo 5 cursos - Refrigeração",
-      origem: "black_friday_tres_lagoas", campanha: "Black Friday Três Lagoas e Região", mensagem: BF_MSG,
-    } as any });
-    setBusy(false);
-    if (error) console.error(error);
-    const url = `https://wa.me/${whatsapp}?text=${encodeURIComponent(BF_MSG)}`;
-    if (win) win.location.href = url; else window.location.href = url;
-    setOpen(false);
-  };
-
   if (!ativo) return null;
-  const btn = (
-    <button onClick={() => setOpen(true)} className={`bf-pulse inline-flex items-center justify-center gap-2 rounded-xl font-black uppercase text-black shadow-2xl px-10 py-5 text-xl`} style={{ background: "linear-gradient(135deg,#ffd76a,#f5a300)" }}>
-      <MessageCircle className="size-6" /> Chame agora e aproveite
-    </button>
-  );
 
   return (
     <>
@@ -86,25 +57,12 @@ export function BlackFridayRefrigeracao({ whatsapp }: { whatsapp: string }) {
             <div className="text-5xl md:text-6xl font-black" style={{ color: "#f5a300" }}>R$ 1.290</div>
             <div className="mt-1 font-bold" style={{ color: "#38d6ff" }}>em até 12x no cartão</div>
             <div className="mt-5 grid gap-3">
-              <Button asChild variant="hero" className="h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT}>📝 Fazer minha pré-matrícula</a></Button>
+              <Button asChild variant="hero" className="bf-pulse h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT}>📝 Fazer minha pré-matrícula</a></Button>
             </div>
           </div>
-          <div className="mt-8">{btn}</div>
           <p className="mt-3 text-sm opacity-70">Vagas com condição especial por tempo limitado</p>
         </div>
       </section>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Zap className="size-5 text-amber-500" /> Garanta sua condição Black Friday</DialogTitle></DialogHeader>
-          <form onSubmit={enviar} className="space-y-3">
-            <div><Label htmlFor="bf-nome">Seu nome</Label><Input id="bf-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} /></div>
-            <div><Label htmlFor="bf-tel">WhatsApp com DDD</Label><Input id="bf-tel" value={tel} onChange={(e) => setTel(e.target.value)} inputMode="tel" placeholder="(67) 99999-9999" maxLength={20} /></div>
-            <button type="submit" disabled={busy} className="w-full flex items-center justify-center gap-2 rounded-xl py-4 font-black text-white" style={{ background: "#1FA855" }}>
-              {busy ? <Loader2 className="size-5 animate-spin" /> : <MessageCircle className="size-5" />} Ir para o WhatsApp
-            </button>
-          </form>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
