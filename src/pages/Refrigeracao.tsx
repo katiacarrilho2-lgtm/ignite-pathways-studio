@@ -5,6 +5,7 @@ import { Navbar } from "@/components/site/Navbar";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CheckCircle2, CreditCard, MessageCircle, ShieldCheck, Snowflake, BadgeCheck, FileCheck2, Award, Clock, Wrench, Building2, Briefcase, GraduationCap, ArrowRight, Star, Gift } from "lucide-react";
+import { BlackFridayRefrigeracao, BF_MSG } from "@/components/site/BlackFridayRefrigeracao";
 import heroImg from "@/assets/refrigeracao-hero.jpg";
 import { youtubeIdFromUrl } from "@/lib/courseMedia";
 import { SECTION_REFRIGERACAO, REFRIGERACAO_DEFAULTS, RefrigeracaoSettings, mergeRefrigeracao, Plano } from "@/lib/refrigeracaoPage";
@@ -64,13 +65,14 @@ export default function Refrigeracao() {
   return (
     <div style={{ background: SOFT }}>
       <Navbar />
+      <BlackFridayRefrigeracao whatsapp={s.whatsapp} />
       {s.campanha_ativa && s.campanha_texto && (
-        <div className="pt-20 text-center py-3 font-bold" style={{ background: ICE, color: NAVY }}>❄️ {s.campanha_texto}</div>
+        <div className=" text-center py-3 font-bold" style={{ background: ICE, color: NAVY }}>❄️ {s.campanha_texto}</div>
       )}
       <section className="relative overflow-hidden text-white" style={{ background: NAVY }}>
         <img src={heroImg} alt="Técnico Multplick instalando ar-condicionado" width={1600} height={912} className="absolute inset-0 w-full h-full object-cover opacity-60" />
         <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${NAVY} 0%, ${NAVY}ee 40%, ${NAVY}55 75%, transparent 100%)` }} />
-        <div className={`relative container ${s.campanha_ativa ? "pt-12" : "pt-32"} pb-20 grid lg:grid-cols-2 gap-10 items-center`}>
+        <div className={`relative container pt-12 pb-20 grid lg:grid-cols-2 gap-10 items-center`}>
           <div>
             <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold uppercase tracking-wider" style={{ background: ICE, color: NAVY }}>
               <Snowflake className="size-4" /> Formação exclusiva Multplick
@@ -207,7 +209,7 @@ export default function Refrigeracao() {
         </div>
       </section>
 
-      <a href={wa(s.whatsapp, "Olá! Tenho interesse no Técnico em Refrigeração e Climatização.")} target="_blank" rel="noopener noreferrer"
+      <a href={wa(s.whatsapp, BF_MSG)} target="_blank" rel="noopener noreferrer"
         className="fixed bottom-5 right-5 z-50 rounded-full p-4 shadow-xl" style={{ background: "#1FA855", color: "#fff" }} aria-label="WhatsApp">
         <MessageCircle className="size-7" />
       </a>
