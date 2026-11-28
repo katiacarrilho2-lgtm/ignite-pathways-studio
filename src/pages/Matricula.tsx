@@ -7,10 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, CheckCircle2, Copy, FileText, Loader2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, CreditCard, FileText, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { getReferralCode } from "@/hooks/useReferralCapture";
+import { getRefrigeracaoComboPayment } from "@/lib/refrigeracaoCombo";
 
 type Course = { id: string | null; slug: string; title: string; description: string | null; price_cents: number | null; image_url: string | null };
 
@@ -49,7 +50,8 @@ const Matricula = () => {
   const [searchParams] = useSearchParams();
   const comboParam = (searchParams.get("combo") ?? "").trim();
   const pagarRaw = (searchParams.get("pagar") ?? "").trim();
-  const pagarLink = /^https:\/\//i.test(pagarRaw) ? pagarRaw : "";
+  const pagarLink = /^https:\/\//i.test(pagarRaw) ? pagarRaw : getRefrigeracaoComboPayment(slug, comboParam);
+  const mercadoPago = /^https:\/\/(mpago\.la|(?:www\.)?mercadopago\.com\.br)(?:\/|$)/i.test(pagarLink);
   const [course, setCourse] = useState<Course | null>(null);
   const [comboCourses, setComboCourses] = useState<Course[]>([]);
   const [notFound, setNotFound] = useState(false);
@@ -271,7 +273,10 @@ const Matricula = () => {
               Recebemos sua pré-matrícula para <strong>{course.title}</strong>. Nossa equipe entrará em contato em breve pelo telefone ou e-mail informado.
             </p>
             {pagarLink ? (
-              <Button asChild variant="hero" size="lg"><a href={pagarLink} target="_blank" rel="noopener noreferrer">Pagar e garantir minha vaga</a></Button>
+              <div className="space-y-3">
+                {mercadoPago && <p className="text-sm text-muted-foreground">Pagamento com Pix ou cartão em até 12x no Mercado Pago.</p>}
+                <Button asChild variant="hero" size="lg" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />{mercadoPago ? "Pagar com Mercado Pago" : "Pagar e garantir minha vaga"}</a></Button>
+              </div>
             ) : (
               <Button asChild variant="hero"><Link to="/cursos">Ver outros cursos</Link></Button>
             )}
@@ -313,6 +318,14 @@ const Matricula = () => {
               ))}
             </ul>
           </Card>
+        )}
+
+        {mercadoPago && (
+          <section aria-label="Pagamento via Mercado Pago" className="space-y-3 border-y border-border py-5">
+            <h2 className="flex items-center gap-2 font-semibold text-primary"><CreditCard className="size-5 shrink-0" />Pagamento via Mercado Pago</h2>
+            <p className="text-sm text-muted-foreground">Pix ou cartão de crédito em até 12x.</p>
+            <Button asChild variant="hero" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />Pagar com Mercado Pago</a></Button>
+          </section>
         )}
 
         <form onSubmit={submit} className="space-y-6">
@@ -412,6 +425,7 @@ const Matricula = () => {
                 <Select value={form.payment_method} onValueChange={v=>set("payment_method", v)}>
                   <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                   <SelectContent>
+                    {mercadoPago && <SelectItem value="mercado_pago">Mercado Pago (Pix ou cartão até 12x)</SelectItem>}
                     <SelectItem value="pix">PIX</SelectItem>
                     <SelectItem value="boleto">Boleto bancário</SelectItem>
                     <SelectItem value="cartao_credito">Cartão de crédito</SelectItem>

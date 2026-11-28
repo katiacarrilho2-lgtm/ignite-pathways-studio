@@ -5,10 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MessageCircle, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { REFRIGERACAO_COMBO_ENROLLMENT } from "@/lib/refrigeracaoCombo";
+import { Button } from "@/components/ui/button";
 
 export const BF_MSG = "Quero participar da campanha da black de 5 cursos, pode me dar mais informações?";
-const PRE_MATRICULA = "https://multplick.live/matricula/tecnico-em-refrigeracao-e-climatizacao?combo=instalacao-e-manutencao-do-ar-condicionado,pmoc-do-a-ao-z,placas,principais-defeitos-do-ar-condiciopnado";
-const PAGAMENTO = "https://mpago.la/1QpqeiT";
 const FIM = new Date("2026-11-29T23:59:59-03:00").getTime();
 const CURSOS = [
   ["🎓", "Técnico em Refrigeração e Climatização", "O principal: diploma técnico com registro no CFT"],
@@ -86,8 +86,7 @@ export function BlackFridayRefrigeracao({ whatsapp }: { whatsapp: string }) {
             <div className="text-5xl md:text-6xl font-black" style={{ color: "#f5a300" }}>R$ 1.290</div>
             <div className="mt-1 font-bold" style={{ color: "#38d6ff" }}>ou em até 12x de R$ 107,50 no cartão</div>
             <div className="mt-5 grid gap-3">
-              <a href={PRE_MATRICULA} className="rounded-xl py-4 font-black uppercase text-white" style={{ background: "#0b5ed7" }}>📝 Fazer minha pré-matrícula</a>
-              <a href={PAGAMENTO} target="_blank" rel="noopener noreferrer" className="rounded-xl py-4 font-black uppercase text-black" style={{ background: "#38d6ff" }}>💳 Pagar com Mercado Pago</a>
+              <Button asChild variant="hero" className="h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT}>📝 Fazer minha pré-matrícula</a></Button>
             </div>
           </div>
           <div className="mt-8">{btn}</div>

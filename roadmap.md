@@ -1,5 +1,8 @@
 # Roadmap — Rede Multplick
 
+## Pagamento da campanha na pré-matrícula
+- [x] Pagamento direto retirado do banner; Mercado Pago disponível na ficha do combo (inclusive link original), com Pix/cartão e seleção de forma de pagamento. Três testes passaram; navegação conferida na prévia, sem efetuar pagamento.
+
 ## Envio de vídeo nas aulas
 - [x] Upload junto ao link em todos os tipos de aula, gravação imediata em aulas existentes e reprodução compartilhada na prévia e aluno; dois testes passaram. Teste completo de envio com conta real depende de login na prévia.
 
