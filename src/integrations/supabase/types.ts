@@ -2523,6 +2523,62 @@ export type Database = {
           },
         ]
       }
+      enrollment_mp_payments: {
+        Row: {
+          account_id: string
+          amount_cents: number
+          application_id: string
+          attempt: number
+          checkout_url: string | null
+          created_at: string
+          currency: string
+          id: string
+          mp_payment_id: string | null
+          preference_id: string | null
+          status: string
+          token_hash: string
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          amount_cents?: number
+          application_id: string
+          attempt?: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id: string
+          mp_payment_id?: string | null
+          preference_id?: string | null
+          status?: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount_cents?: number
+          application_id?: string
+          attempt?: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          mp_payment_id?: string | null
+          preference_id?: string | null
+          status?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollment_mp_payments_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "enrollment_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enrollments: {
         Row: {
           account_id: string | null
@@ -6087,6 +6143,20 @@ export type Database = {
       certificado_validar: { Args: { _codigo: string }; Returns: Json }
       crm_can_manage_all: { Args: { _uid: string }; Returns: boolean }
       current_account_id: { Args: never; Returns: string }
+      enrollment_mp_confirm: {
+        Args: {
+          _amount_cents: number
+          _currency: string
+          _id: string
+          _payment_id: string
+          _status: string
+        }
+        Returns: boolean
+      }
+      enrollment_mp_register: {
+        Args: { _application: Json; _id: string; _token_hash: string }
+        Returns: string
+      }
       exam_finalizar: { Args: { _attempt_id: string }; Returns: Json }
       exam_iniciar_tentativa: { Args: { _course_id: string }; Returns: string }
       exam_questoes_da_tentativa: {

@@ -1,5 +1,10 @@
 # Roadmap — Rede Multplick
 
+## Mercado Pago automático na campanha (autorizado)
+- [x] Conta vinculada e validada com leitura do Mercado Pago; registros privados por ficha e confirmação transacional no campo de pagamento existente, sem matrícula acadêmica automática.
+- [x] Checkout Pix/cartão até 12x implementado; retorno, cadastro público, consulta de pendência e acesso por capacidade testados em desktop/celular, 8 testes de regras aprovados. Nenhuma preferência/cobrança criada; ficha de teste removida. Pagamento aprovado real e abertura do checkout pelo comprador ainda não verificados.
+- [ ] Compra real pelo usuário e publicação — dependem do usuário.
+
 ## Medição dos cliques da campanha
 - [x] Registrar cliques em WhatsApp e pré-matrícula nos botões existentes; catálogo com 2 eventos validado, 7 cliques visíveis conferidos no navegador e pagamento do combo preservado (3 testes). Recebimento dos eventos reais depende de publicação e uso do site; WhatsApp após envio não exercitado com nova ficha.
 

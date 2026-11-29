@@ -16,3 +16,4 @@
 - Ilustrações de aula por IA passam pela Edge Function `generate-lesson-image` (gateway Lovable AI, modelo `openai/gpt-image-2.5-sunburst`, SSE) e são salvas no bucket `course-images` via `uploadDataUrlAsImage` — a chave de IA nunca vai para o navegador.
 - Landing /refrigeracao reads site_settings section pagina_refrigeracao (editable in /admin/site-refrigeracao); payment buttons are owner-pasted InfinitePay links, no API integration.
 - Keep campaign combo enrollment/payment resolution in a shared helper so landing links and previously shared enrollment URLs use the same checkout destination without affecting other courses.
+- Campaign Mercado Pago checkout uses `enrollment-mp` with per-form capability hashes and service-only transactional RPCs; confirm via webhook and return lookup against provider amounts, marking the existing form paid without automatic academic enrollment. Legacy direct-token payments and other courses remain unchanged.

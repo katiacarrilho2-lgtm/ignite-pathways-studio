@@ -10,3 +10,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.store-infinitepay-webhook]
 verify_jwt = false
+
+[functions.enrollment-mp]
+verify_jwt = false
+[functions.enrollment-mp-webhook]
+verify_jwt = false

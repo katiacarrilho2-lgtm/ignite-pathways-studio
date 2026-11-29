@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { getReferralCode } from "@/hooks/useReferralCapture";
 import { getRefrigeracaoComboPayment } from "@/lib/refrigeracaoCombo";
+import { EnrollmentMpPayment, enrollmentMpRequest, type EnrollmentPaymentAccess } from "@/components/site/EnrollmentMpPayment";
 
 type Course = { id: string | null; slug: string; title: string; description: string | null; price_cents: number | null; image_url: string | null };
 
@@ -47,11 +48,14 @@ const titleFromSlug = (value: string) =>
 
 const Matricula = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const comboParam = (searchParams.get("combo") ?? "").trim();
   const pagarRaw = (searchParams.get("pagar") ?? "").trim();
   const pagarLink = /^https:\/\//i.test(pagarRaw) ? pagarRaw : getRefrigeracaoComboPayment(slug, comboParam);
   const mercadoPago = /^https:\/\/(mpago\.la|(?:www\.)?mercadopago\.com\.br)(?:\/|$)/i.test(pagarLink);
+  const automaticMp = Boolean(getRefrigeracaoComboPayment(slug, comboParam));
+  const returnOrder = searchParams.get("payment_order");
+  const [paymentAccess, setPaymentAccess] = useState<EnrollmentPaymentAccess | null>(null);
   const [course, setCourse] = useState<Course | null>(null);
   const [comboCourses, setComboCourses] = useState<Course[]>([]);
   const [notFound, setNotFound] = useState(false);
@@ -60,6 +64,18 @@ const Matricula = () => {
   const [sent, setSent] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const draftKey = slug ? `matricula-draft:${slug}${comboParam ? `:${comboParam}` : ""}` : null;
+
+  useEffect(() => {
+    if (!automaticMp || !returnOrder) return;
+    try {
+      const raw = sessionStorage.getItem(`enrollment-mp:${returnOrder}`);
+      const access = raw ? JSON.parse(raw) : null;
+      if (access?.id === returnOrder && /^[a-f0-9]{64}$/.test(access?.token)) {
+        setPaymentAccess(access);
+        setSent(true);
+      } else toast.info("Para consultar este pagamento, use a aba em que enviou a ficha ou fale com a escola.");
+    } catch { toast.info("Não foi possível restaurar a consulta. Fale com a escola para verificar o pagamento."); }
+  }, [automaticMp, returnOrder]);
 
   // Restaura rascunho salvo localmente (evita perder ficha se fechar a aba)
   useEffect(() => {
@@ -229,8 +245,25 @@ const Matricula = () => {
         source: window.location.pathname.slice(0, 60),
       };
 
-      const { error } = await supabase.from("enrollment_applications").insert(payload);
-      if (error) throw error;
+      if (automaticMp) {
+        const pendingKey = `enrollment-mp-pending:${slug}:${comboParam}`;
+        const saved = sessionStorage.getItem(pendingKey);
+        const access: EnrollmentPaymentAccess = saved ? JSON.parse(saved) : {
+          id: crypto.randomUUID(),
+          token: Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join(""),
+        };
+        sessionStorage.setItem(pendingKey, JSON.stringify(access));
+        await enrollmentMpRequest({ action: "register", ...access, slug, combo: comboParam, application: payload });
+        sessionStorage.setItem(`enrollment-mp:${access.id}`, JSON.stringify(access));
+        sessionStorage.removeItem(pendingKey);
+        setPaymentAccess(access);
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set("payment_order", access.id);
+        setSearchParams(nextParams, { replace: true });
+      } else {
+        const { error } = await supabase.from("enrollment_applications").insert(payload);
+        if (error) throw error;
+      }
       setSent(true);
       if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -272,7 +305,7 @@ const Matricula = () => {
             <p className="text-muted-foreground">
               Recebemos sua pré-matrícula para <strong>{course.title}</strong>. Nossa equipe entrará em contato em breve pelo telefone ou e-mail informado.
             </p>
-            {pagarLink ? (
+            {automaticMp && paymentAccess ? <EnrollmentMpPayment access={paymentAccess} /> : pagarLink ? (
               <div className="space-y-3">
                 {mercadoPago && <p className="text-sm text-muted-foreground">Pagamento com Pix ou cartão em até 12x no Mercado Pago.</p>}
                 <Button asChild variant="hero" size="lg" className="h-auto whitespace-normal py-3"><a href={pagarLink} target="_blank" rel="noopener noreferrer"><CreditCard className="size-4 shrink-0" />{mercadoPago ? "Pagar" : "Pagar e garantir minha vaga"}</a></Button>
@@ -473,7 +506,7 @@ const Matricula = () => {
             <ShieldCheck className="size-3" /> Seus dados são tratados com segurança e usados apenas para sua matrícula.
           </p>
         </form>
-        {mercadoPago && (
+        {mercadoPago && !automaticMp && (
           <section aria-label="Pagamento via Mercado Pago" className="space-y-3 border-t border-border py-5">
             <h2 className="flex items-center gap-2 font-semibold text-primary"><CreditCard className="size-5 shrink-0" />Pagar</h2>
             <p className="text-sm text-muted-foreground">Mercado Pago — Pix ou cartão de crédito em até 12x.</p>
