@@ -1,5 +1,8 @@
 # Roadmap — Rede Multplick
 
+## Medição dos cliques da campanha
+- [x] Registrar cliques em WhatsApp e pré-matrícula nos botões existentes; catálogo com 2 eventos validado, 7 cliques visíveis conferidos no navegador e pagamento do combo preservado (3 testes). Recebimento dos eventos reais depende de publicação e uso do site; WhatsApp após envio não exercitado com nova ficha.
+
 ## Pagamento da campanha na pré-matrícula
 - [x] Campanha direciona à pré-matrícula, sem captura para WhatsApp; botão Pagar no final da ficha e após envio, com o link Mercado Pago fornecido.
 - [x] Pagamento direto retirado do banner; Mercado Pago disponível na ficha do combo (inclusive link original), com Pix/cartão e seleção de forma de pagamento. Três testes passaram; navegação conferida na prévia, sem efetuar pagamento.

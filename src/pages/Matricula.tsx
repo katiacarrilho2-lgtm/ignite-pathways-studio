@@ -282,7 +282,7 @@ const Matricula = () => {
             )}
             <div>
               <Button asChild size="lg" className="h-auto whitespace-normal py-3 bg-emerald-600 hover:bg-emerald-700 text-white">
-                <a href={`https://wa.me/5518996841902?text=${encodeURIComponent(mercadoPago ? "Quero participar da campanha da black de 5 cursos, pode me dar mais informações?" : `Olá! Acabei de enviar minha pré-matrícula para ${course.title}.`)}`} target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+                <a href={`https://wa.me/5518996841902?text=${encodeURIComponent(mercadoPago ? "Quero participar da campanha da black de 5 cursos, pode me dar mais informações?" : `Olá! Acabei de enviar minha pré-matrícula para ${course.title}.`)}`} target="_blank" rel="noopener noreferrer" onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "pre_enrollment_confirmation" })}>Falar no WhatsApp</a>
               </Button>
             </div>
           </Card>

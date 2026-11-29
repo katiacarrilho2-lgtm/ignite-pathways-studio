@@ -34,12 +34,14 @@ const PlanoCard = ({ p, num, slug }: { p: Plano; num: string; slug: string }) =>
     <div className="mt-5 grid gap-2">
       {(
         <a href={`/matricula/${slug}${p.link_pagamento ? `?pagar=${encodeURIComponent(p.link_pagamento)}` : ""}`}
+          onClick={() => window.__lovableEvents?.track?.("project.pre_enrollment_clicked", { placement: slug === "tecnico-refrigeracao-climatizacao-competencia" ? "competencia_card" : "regular_card" })}
           className="flex items-center justify-center gap-2 rounded-xl py-4 font-bold text-lg"
           style={{ background: `linear-gradient(135deg, ${BLUE}, ${NAVY})`, color: "#fff" }}>
           <CreditCard className="size-5" /> Fazer minha pré-matrícula
         </a>
       )}
       <a href={wa(num, p.whatsapp_msg)} target="_blank" rel="noopener noreferrer"
+        onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: slug === "tecnico-refrigeracao-climatizacao-competencia" ? "competencia_card" : "regular_card" })}
         className="flex items-center justify-center gap-2 rounded-xl py-3 font-semibold border-2"
         style={{ borderColor: "#1FA855", color: "#1FA855" }}>
         <MessageCircle className="size-5" /> Falar no WhatsApp
@@ -88,7 +90,7 @@ export default function Refrigeracao() {
               <a href="#modalidades" className="inline-flex items-center gap-2 rounded-xl px-7 py-4 text-lg font-extrabold shadow-2xl transition-transform hover:scale-105" style={{ background: ICE, color: NAVY }}>
                 Quero meu diploma <ArrowRight className="size-5" />
               </a>
-              <a href={wa(s.whatsapp, "Olá! Quero uma análise gratuita do meu perfil para o Técnico em Refrigeração.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl px-6 py-4 font-bold border-2 border-white/70 hover:bg-white/10">
+              <a href={wa(s.whatsapp, "Olá! Quero uma análise gratuita do meu perfil para o Técnico em Refrigeração.")} target="_blank" rel="noopener noreferrer" onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "profile_analysis" })} className="inline-flex items-center gap-2 rounded-xl px-6 py-4 font-bold border-2 border-white/70 hover:bg-white/10">
                 <MessageCircle className="size-5" /> Análise gratuita
               </a>
             </div>
@@ -210,6 +212,7 @@ export default function Refrigeracao() {
       </section>
 
       <a href={wa(s.whatsapp, BF_MSG)} target="_blank" rel="noopener noreferrer"
+        onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "floating_button" })}
         className="fixed bottom-5 right-5 z-50 rounded-full p-4 shadow-xl" style={{ background: "#1FA855", color: "#fff" }} aria-label="WhatsApp">
         <MessageCircle className="size-7" />
       </a>

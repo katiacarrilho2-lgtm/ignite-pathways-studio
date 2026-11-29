@@ -57,7 +57,7 @@ export function BlackFridayRefrigeracao(_props: { whatsapp: string }) {
             <div className="text-5xl md:text-6xl font-black" style={{ color: "#f5a300" }}>R$ 1.290</div>
             <div className="mt-1 font-bold" style={{ color: "#38d6ff" }}>em até 12x no cartão</div>
             <div className="mt-5 grid gap-3">
-              <Button asChild variant="hero" className="bf-pulse h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT}>📝 Fazer minha pré-matrícula</a></Button>
+              <Button asChild variant="hero" className="bf-pulse h-auto py-4 font-black uppercase whitespace-normal"><a href={REFRIGERACAO_COMBO_ENROLLMENT} onClick={() => window.__lovableEvents?.track?.("project.pre_enrollment_clicked", { placement: "black_friday_banner" })}>📝 Fazer minha pré-matrícula</a></Button>
             </div>
           </div>
           <p className="mt-3 text-sm opacity-70">Vagas com condição especial por tempo limitado</p>

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.pre_enrollment_clicked": {
+      "event_schema_version": 1,
+      "description": "Clique em um botão que abre a pré-matrícula na página de refrigeração; não significa ficha enviada.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "placement": {
+            "enum": [
+              "black_friday_banner",
+              "competencia_card",
+              "regular_card"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "placement"
+        ],
+        "type": "object"
+      }
+    },
+    "project.whatsapp_clicked": {
+      "event_schema_version": 2,
+      "description": "Clique para abrir WhatsApp na página de refrigeração ou após enviar a pré-matrícula; não confirma mensagem enviada.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "placement": {
+            "enum": [
+              "competencia_card",
+              "regular_card",
+              "profile_analysis",
+              "floating_button",
+              "pre_enrollment_confirmation",
+              "shared_floating_button"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "placement"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
