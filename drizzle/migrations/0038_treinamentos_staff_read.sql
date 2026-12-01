@@ -1,0 +1,4 @@
+CREATE POLICY "Training staff view training sections" ON public.course_sections FOR SELECT TO authenticated
+USING (public.has_permission(auth.uid(), 'mod_treinamentos') AND EXISTS (SELECT 1 FROM public.courses c WHERE c.id = course_sections.course_id AND c.is_treinamento = true));
+CREATE POLICY "Training staff view training lessons" ON public.course_lessons FOR SELECT TO authenticated
+USING (public.has_permission(auth.uid(), 'mod_treinamentos') AND EXISTS (SELECT 1 FROM public.course_sections s JOIN public.courses c ON c.id = s.course_id WHERE s.id = course_lessons.section_id AND c.is_treinamento = true));
