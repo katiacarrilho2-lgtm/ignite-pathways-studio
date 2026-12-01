@@ -17,3 +17,5 @@
 - Landing /refrigeracao reads site_settings section pagina_refrigeracao (editable in /admin/site-refrigeracao); payment buttons are owner-pasted InfinitePay links, no API integration.
 - Keep campaign combo enrollment/payment resolution in a shared helper so landing links and previously shared enrollment URLs use the same checkout destination without affecting other courses.
 - Campaign Mercado Pago checkout uses `enrollment-mp` with per-form capability hashes and service-only transactional RPCs; confirm via webhook and return lookup against provider amounts, marking the existing form paid without automatic academic enrollment. Legacy direct-token payments and other courses remain unchanged.
+
+- Internal training courses (`courses.is_treinamento`) open in the real `CursoPlayer` via `/admin/treinamentos/curso/:enrollmentId`; quizzes are graded server-side by `treinamento_responder_quiz` (attempts in `training_quiz_attempts`, sequential gating, per-lesson `passing_score`) so staff progress cannot be faked; other courses keep client grading.

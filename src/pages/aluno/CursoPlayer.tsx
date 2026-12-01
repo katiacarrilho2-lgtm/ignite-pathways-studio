@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { canOpenLesson, firstBlockingIndex } from "@/lib/trainingGate";
+
+const TrainingCtx = createContext<{ on: boolean; onGraded: (lessonId: string, score: number) => void }>({ on: false, onGraded: () => {} });
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -92,7 +95,7 @@ const CursoPlayer = () => {
     if (!user || !enrollmentId) return;
     const { data: enr, error: e1 } = await supabase
       .from("enrollments")
-      .select("id, course_id, courses ( id, title, category, slug, passing_score, live_url, live_label, coursebox_embed_url, external_url )")
+      .select("id, course_id, courses ( id, title, category, slug, passing_score, is_treinamento, live_url, live_label, coursebox_embed_url, external_url )")
       .eq("id", enrollmentId).eq("user_id", user.id).maybeSingle();
     if (e1 || !enr?.courses) { toast.error(e1?.message ?? "Curso não encontrado"); setLoading(false); return; }
     setCourse({ ...(enr as any).courses, enrollment_id: enr.id });
@@ -150,7 +153,18 @@ const CursoPlayer = () => {
     }
   };
 
-  const goNext = () => { const next = allLessons[currentIdx + 1]; if (next) setCurrentId(next.id); };
+  const isTraining = !!course?.is_treinamento;
+  const completedMap = Object.fromEntries(Object.entries(progress).map(([k, v]) => [k, !!v.completed]));
+  const pickLesson = (id: string) => {
+    const idx = allLessons.findIndex(l => l.id === id);
+    if (isTraining && !canOpenLesson(idx, allLessons, completedMap)) { toast.error("Seja aprovado no quiz atual para avançar."); return; }
+    setCurrentId(id);
+  };
+  const trainingBlocked = isTraining && currentIdx >= firstBlockingIndex(allLessons, completedMap);
+  const onGraded = (lessonId: string, score: number) => {
+    setProgress(p => ({ ...p, [lessonId]: { lesson_id: lessonId, completed: true, score: Math.max(score, p[lessonId]?.score ?? 0) } }));
+  };
+  const goNext = () => { const next = allLessons[currentIdx + 1]; if (next) pickLesson(next.id); };
   const goPrev = () => { const prev = allLessons[currentIdx - 1]; if (prev) setCurrentId(prev.id); };
 
   if (loading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
@@ -211,13 +225,14 @@ const CursoPlayer = () => {
             sections={sections}
             currentId={currentId}
             progress={progress}
-            onPick={setCurrentId}
+            onPick={pickLesson}
           />
         )}
     </>
   );
 
   return (
+    <TrainingCtx.Provider value={{ on: isTraining, onGraded }}>
     <div className="gamer-shell flex flex-col h-screen bg-background text-foreground">
       <GamerHUD />
       <AvatarTrail total={allLessons.length} completed={completedCount} currentIndex={Math.max(0, currentIdx)} courseTitle={course.title} />
@@ -274,7 +289,7 @@ const CursoPlayer = () => {
             lesson={current}
             progress={progress[current.id]}
             onComplete={(score) => markCompleted(current.id, score)}
-            onNext={currentIdx < allLessons.length - 1 ? goNext : undefined}
+            onNext={currentIdx < allLessons.length - 1 && !trainingBlocked ? goNext : undefined}
             onPrev={currentIdx > 0 ? goPrev : undefined}
             onDownloadApostila={handleDownloadApostila}
             downloadingApostila={downloadingApostila}
@@ -307,6 +322,7 @@ const CursoPlayer = () => {
         courseTitle={course.title}
       />
     </div>
+    </TrainingCtx.Provider>
   );
 };
 
@@ -839,6 +855,7 @@ const AccordionBlock = ({ lesson }: { lesson: Lesson }) => {
 };
 
 const QuizBlock = ({ lesson, previousScore, onPass }: { lesson: Lesson; previousScore: number | null; onPass: (score: number) => void }) => {
+  const training = useContext(TrainingCtx);
   const questions: { question: string; options: string[]; correct?: number; answer?: number }[] = lesson.content?.questions ?? lesson.content?.quiz ?? [];
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -846,6 +863,17 @@ const QuizBlock = ({ lesson, previousScore, onPass }: { lesson: Lesson; previous
 
   const submit = () => {
     if (Object.keys(answers).length < questions.length) return toast.error("Responda todas as perguntas");
+    if (training.on) {
+      const arr = questions.map((_, i) => answers[i]);
+      supabase.rpc("treinamento_responder_quiz" as any, { _lesson_id: lesson.id, _answers: arr } as any).then(({ data, error }) => {
+        if (error) { toast.error(error.message); return; }
+        const res = data as any;
+        setScore(res.score); setSubmitted(true);
+        if (res.passed) { toast.success(`Aprovado com ${res.score}%`); training.onGraded(lesson.id, res.score); }
+        else toast.error(`Nota ${res.score}% — mínimo ${res.passing_score}%. Revise as questões em vermelho e tente novamente.`);
+      });
+      return;
+    }
     const correct = questions.reduce((acc, q, i) => acc + (answers[i] === (q.correct ?? q.answer ?? 0) ? 1 : 0), 0);
     const s = Math.round((correct / questions.length) * 100);
     setScore(s); setSubmitted(true);

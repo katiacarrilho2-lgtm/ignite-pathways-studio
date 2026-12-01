@@ -252,6 +252,7 @@ const App = () => (
               <Route path="mensagens" element={<AdminMensagens />} />
               <Route path="suporte" element={<AdminSuporte />} />
               <Route path="treinamentos" element={<AdminTreinamentos />} />
+              <Route path="treinamentos/curso/:enrollmentId" element={<AlunoCursoPlayer />} />
               <Route path="escola-fisica" element={<AdminEscolaFisica />} />
               <Route path="almoxarifado" element={<AdminAlmoxarifado />} />
               <Route path="solicitacoes" element={<AdminSolicitacoes />} />
@@ -275,6 +276,7 @@ const App = () => (
               <Route path="documentos-internos" element={<AdminDocumentosInternos />} />
               <Route path="auditoria" element={<AdminAuditoria />} />
               <Route path="treinamentos" element={<AdminTreinamentos />} />
+              <Route path="treinamentos/curso/:enrollmentId" element={<AlunoCursoPlayer />} />
               <Route path="certificacao" element={<AdminCertificacao />} />
               <Route path="certificacao/:userId" element={<AdminCertificacao />} />
               <Route path="documentos-links" element={<AdminDocumentosLinks />} />

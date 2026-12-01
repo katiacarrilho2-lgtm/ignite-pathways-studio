@@ -6037,6 +6037,46 @@ export type Database = {
         }
         Relationships: []
       }
+      training_quiz_attempts: {
+        Row: {
+          answers: NonNullable<Json>
+          course_id: string
+          created_at: string
+          id: string
+          lesson_id: string
+          passed: boolean
+          passing_score: number
+          score: number
+          user_id: string
+          wrong_questions: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          course_id: string
+          created_at?: string
+          id?: string
+          lesson_id: string
+          passed: boolean
+          passing_score: number
+          score: number
+          user_id: string
+          wrong_questions?: NonNullable<Json>
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          course_id?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          passed?: boolean
+          passing_score?: number
+          score?: number
+          user_id?: string
+          wrong_questions?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       turma_alunos: {
         Row: {
           account_id: string | null
@@ -6324,6 +6364,10 @@ export type Database = {
       is_matriz_staff: { Args: { _uid: string }; Returns: boolean }
       is_network_master: { Args: { _uid?: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      is_training_quiz_lesson: {
+        Args: { _lesson_id: string }
+        Returns: boolean
+      }
       lead_bank_get_crm_statuses: {
         Args: { _lead_ids: string[] }
         Returns: {
@@ -6594,6 +6638,11 @@ export type Database = {
           _whats: string
         }
         Returns: string
+      }
+      treinamento_iniciar: { Args: { _course_id: string }; Returns: string }
+      treinamento_responder_quiz: {
+        Args: { _answers: Json; _lesson_id: string }
+        Returns: Json
       }
       user_home_account_id: { Args: { _uid?: string }; Returns: string }
     }
