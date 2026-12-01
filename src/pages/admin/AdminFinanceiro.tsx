@@ -14,6 +14,11 @@ import { useAuth } from "@/hooks/useAuth";
 import jsPDF from "jspdf";
 import logoUrl from "@/assets/multplick-logo.png";
 import { buildWhatsappLink } from "@/lib/crm";
+import FinanceWidget from "@/components/admin/FinanceWidget";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 type Row = {
   id: string; enrollment_id: string; numero: number; valor_cents: number;
@@ -40,6 +45,13 @@ const Inner = () => {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("todos");
   const [loading, setLoading] = useState(true);
+  const [ym, setYm] = useState(ymOf(new Date()));
+  const [entradasManuais, setEntradasManuais] = useState<{ amount_cents: number; due_date: string; paid_at: string | null }[]>([]);
+  const changeMonth = (delta: number) => { const [y, m] = ym.split("-").map(Number); setYm(ymOf(new Date(y, m - 1 + delta, 1))); };
+  const loadManuais = async () => {
+    const { data } = await supabase.from("finance_entries").select("amount_cents, due_date, paid_at").eq("kind", "receber");
+    setEntradasManuais((data ?? []) as any);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -79,7 +91,7 @@ const Inner = () => {
     }));
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadManuais(); }, []);
 
   const filtered = useMemo(() => rows.filter(r => {
     if (status !== "todos" && r.status !== status) return false;
@@ -91,14 +103,14 @@ const Inner = () => {
   }), [rows, status, search]);
 
   const kpis = useMemo(() => {
-    const now = new Date(); const month0 = new Date(now.getFullYear(), now.getMonth(), 1);
     const aReceber = rows.filter(r => r.status === "aberto" || r.status === "atrasado").reduce((s, r) => s + safeCents(r.valor_cents), 0);
-    const recebidoMes = rows.filter(r => r.status === "pago" && r.paid_at && new Date(r.paid_at) >= month0).reduce((s, r) => s + safeCents(r.valor_final_cents ?? r.valor_cents), 0);
+    const recebidoMes = rows.filter(r => r.status === "pago" && r.paid_at && ymOf(new Date(r.paid_at)) === ym).reduce((s, r) => s + safeCents(r.valor_final_cents ?? r.valor_cents), 0)
+      + entradasManuais.filter(e => e.paid_at && e.due_date.slice(0, 7) === ym).reduce((s, e) => s + safeCents(e.amount_cents), 0);
     const atrasadas = rows.filter(r => r.status === "atrasado").length;
     const total = rows.length || 1;
     const inadimplencia = ((atrasadas / total) * 100).toFixed(1);
     return { aReceber, recebidoMes, inadimplencia, atrasadas };
-  }, [rows]);
+  }, [rows, entradasManuais, ym]);
 
   const marcarPago = async (id: string) => {
     const { error } = await supabase.from("installments").update({ status: "pago", paid_at: new Date().toISOString() }).eq("id", id);
@@ -249,10 +261,16 @@ const Inner = () => {
         <p className="text-muted-foreground">Acompanhe parcelas, pagamentos e inadimplência.</p>
       </div>
 
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => changeMonth(-1)} aria-label="Mês anterior"><ChevronLeft className="size-4" /></Button>
+        <span className="font-semibold min-w-40 text-center">{MESES[Number(ym.slice(5)) - 1]} / {ym.slice(0, 4)}</span>
+        <Button size="sm" variant="outline" onClick={() => changeMonth(1)} aria-label="Próximo mês"><ChevronRight className="size-4" /></Button>
+      </div>
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { l: "A receber", v: brl(kpis.aReceber), i: DollarSign, c: "text-primary" },
-          { l: "Recebido no mês", v: brl(kpis.recebidoMes), i: TrendingUp, c: "text-emerald-600" },
+          { l: `Recebido em ${MESES[Number(ym.slice(5)) - 1]}/${ym.slice(0, 4)}`, v: brl(kpis.recebidoMes), i: TrendingUp, c: "text-emerald-600" },
           { l: "Parcelas atrasadas", v: String(kpis.atrasadas), i: AlertCircle, c: "text-destructive" },
           { l: "Inadimplência", v: `${kpis.inadimplencia}%`, i: Calculator, c: "text-amber-600" },
         ].map(k => (
@@ -264,6 +282,12 @@ const Inner = () => {
       </div>
 
       {isPolo && <PoloComercialResumo />}
+
+      <div className="space-y-2" onClickCapture={() => setTimeout(loadManuais, 1500)}>
+        <h2 className="text-xl font-semibold text-primary">Controle mensal: entradas e saídas</h2>
+        <p className="text-sm text-muted-foreground">Registre vendas e recebimentos avulsos e navegue por todos os meses anteriores.</p>
+        <FinanceWidget />
+      </div>
 
       <div className="flex flex-wrap gap-3 items-center">
         <Input placeholder="Buscar aluno, e-mail ou curso…" value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm" />
