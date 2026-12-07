@@ -66,8 +66,8 @@ export default function Dashboard() {
       const results = await Promise.all([
         db.from("corp_propostas").select("id,empresa_id,titulo,status,valor_cents,enviada_em,validade_em").order("created_at", { ascending: false }),
         db.from("corp_empresas").select("id,razao_social,proxima_acao_em,estagio,valor_negociacao_cents"),
-        db.from("corp_contratos").select("id,status"),
-        db.from("corp_faturamento").select("status,valor_cents,pago_em"),
+        db.from("corp_contratos").select("id,status,proposta_id,valor_cents"),
+        db.from("corp_faturamento").select("status,valor_cents,pago_em,contrato_id"),
       ]);
       setCorporateError(results.some((r: any) => !!r.error));
       setCorporate(results.some((r: any) => !!r.error) ? null : { rows: results[0].data || [], companies: results[1].data || [], contracts: results[2].data || [], invoices: results[3].data || [] });
@@ -144,17 +144,17 @@ export default function Dashboard() {
               ["Propostas abertas", corporate.rows.filter(p => ["aberta","enviada"].includes(p.status)).length],
               ["Valor das propostas abertas", brl(corporate.rows.filter(p => ["aberta","enviada"].includes(p.status)).reduce((s,p) => s + (p.valor_cents || 0),0))],
               ["Contratos ativos", corporate.contracts.filter(c => c.status === "ativo").length],
-              ["A receber", brl(corporate.invoices.filter(f => f.status !== "pago").reduce((s,f) => s + (f.valor_cents || 0),0))]
+              ["A receber", brl(corporate.invoices.filter(f => ["pendente","vencido"].includes(f.status)).reduce((s,f) => s + (f.valor_cents || 0),0))]
             ].map(([label,value]) => <div key={String(label)} className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="text-xl font-bold">{value}</div></div>)}
           </div>
           <div className="space-y-2">
             <h3 className="font-medium">Propostas registradas</h3>
             {corporate.rows.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma proposta registrada. Cadastre a proposta no CRM.</p>}
-            {corporate.rows.map(p => <Link key={p.id} to="/admin/corporativo/crm?aba=propostas" className="block rounded-lg border p-3 hover:bg-muted/50">
+            {corporate.rows.map(p => { const contract = corporate.contracts.find(c => c.proposta_id === p.id); const invoices = corporate.invoices.filter(f => f.contrato_id === contract?.id && f.status !== "cancelado"); const status = contract ? contract.status === "cancelado" ? "Contrato cancelado" : contract.status === "encerrado" ? invoices.length > 0 && invoices.every(f => f.status === "pago") && invoices.reduce((s,f)=>s+f.valor_cents,0) === contract.valor_cents ? "Finalizada e quitada" : "Serviço finalizado" : "Contratada" : ({aberta:"Em elaboração",enviada:"Enviada",ganha:"Aprovada",perdida:"Recusada"} as Record<string,string>)[p.status] || p.status; return <Link key={p.id} to="/admin/corporativo/crm?aba=propostas" className="block rounded-lg border p-3 hover:bg-muted/50">
               <div className="flex flex-wrap justify-between gap-2"><strong>{corporate.companies.find(e => e.id === p.empresa_id)?.razao_social || "Empresa não vinculada"}</strong><span>{brl(p.valor_cents || 0)}</span></div>
               <div className="text-sm">{p.titulo}</div>
-              <div className="text-xs text-muted-foreground">{({aberta:"Em elaboração",enviada:"Enviada",ganha:"Aprovada",perdida:"Recusada"} as Record<string,string>)[p.status] || p.status}{p.validade_em ? " · Validade: " + p.validade_em : ""}</div>
-            </Link>)}
+              <div className="text-xs text-muted-foreground">{status}{p.validade_em ? " · Validade: " + p.validade_em : ""}</div>
+            </Link>})}
           </div>
         </>}
       </CardContent></Card>}
