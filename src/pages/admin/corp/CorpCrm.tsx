@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const RESULTADO_LABEL: Record<string, string> = {
   agendada: "Agendada", realizada: "Realizada", no_show: "No-show", avancou: "Avançou", perdida: "Perdida",
 };
 const PROP_STATUS = ["aberta", "enviada", "ganha", "perdida"];
+const PROP_LABEL: Record<string,string> = { aberta:"Em elaboração", enviada:"Enviada", ganha:"Aprovada", perdida:"Recusada" };
 const CONTRATO_STATUS = ["ativo", "encerrado", "cancelado"];
 
 type Row = Record<string, any>;
@@ -54,12 +56,16 @@ function Sel({ value, onChange, options, labels }: { value: string; onChange: (v
 }
 
 export default function CorpCrm() {
+  const [params, setParams] = useSearchParams();
+  const tab = ["empresas","reunioes","propostas","contratos","faturamento"].includes(params.get("aba") || "") ? params.get("aba")! : "empresas";
   const [empresas, setEmpresas] = useState<Row[]>([]);
   const [reunioes, setReunioes] = useState<Row[]>([]);
   const [propostas, setPropostas] = useState<Row[]>([]);
   const [contratos, setContratos] = useState<Row[]>([]);
   const [faturas, setFaturas] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [propFilter, setPropFilter] = useState("todas");
+  const propostasVisiveis = propostas.filter(p => propFilter === "todas" || (propFilter === "andamento" ? ["aberta","enviada","ganha"].includes(p.status) : p.status === propFilter));
 
   const [dlg, setDlg] = useState<{ table: string; row: Row } | null>(null);
 
@@ -72,6 +78,7 @@ export default function CorpCrm() {
       db.from("corp_contratos").select("*").order("created_at", { ascending: false }),
       db.from("corp_faturamento").select("*").order("vencimento", { ascending: true }),
     ]);
+    if ([e,r,p,c,f].some(x => x.error)) toast.error("Não foi possível carregar todos os dados corporativos.");
     setEmpresas(e.data || []); setReunioes(r.data || []); setPropostas(p.data || []);
     setContratos(c.data || []); setFaturas(f.data || []);
     setLoading(false);
@@ -83,8 +90,10 @@ export default function CorpCrm() {
   const kpis = useMemo(() => {
     const now = new Date();
     const mesIni = new Date(now.getFullYear(), now.getMonth(), 1);
+    // Propostas cadastradas substituem a estimativa de negociação da empresa.
+    const empresasComProposta = new Set(propostas.map(p => p.empresa_id).filter(Boolean));
     const negociacao = empresas
-      .filter((e) => !["fechado", "perdido"].includes(e.estagio))
+      .filter((e) => !["fechado", "perdido"].includes(e.estagio) && !empresasComProposta.has(e.id))
       .reduce((s, e) => s + (e.valor_negociacao_cents || 0), 0)
       + propostas.filter((p) => ["aberta", "enviada"].includes(p.status)).reduce((s, p) => s + (p.valor_cents || 0), 0);
     const fatMes = faturas.filter((f) => f.pago_em && new Date(f.pago_em) >= mesIni).reduce((s, f) => s + (f.valor_cents || 0), 0);
@@ -165,7 +174,7 @@ export default function CorpCrm() {
         ))}
       </div>
 
-      <Tabs defaultValue="empresas">
+      <Tabs value={tab} onValueChange={v => setParams(prev => { const next = new URLSearchParams(prev); next.set("aba", v); return next; })}>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="empresas">Empresas</TabsTrigger>
           <TabsTrigger value="reunioes">Reuniões</TabsTrigger>
@@ -246,7 +255,8 @@ export default function CorpCrm() {
 
         {/* PROPOSTAS */}
         <TabsContent value="propostas" className="space-y-3">
-          <div className="flex gap-2 justify-end">
+          <div className="flex gap-2 justify-end flex-wrap">
+            <Select value={propFilter} onValueChange={setPropFilter}><SelectTrigger className="w-48"><SelectValue /></SelectTrigger><SelectContent>{[["todas","Todas / histórico"],["andamento","Em andamento"],["aberta","Em elaboração"],["enviada","Enviadas"],["ganha","Aprovadas"],["perdida","Recusadas"]].map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
             <Button variant="outline" onClick={() => downloadCsv("propostas_corporativo",
               ["Empresa", "Título", "Tipo", "Valor", "Status", "Enviada em", "Validade"],
               propostas.map((p) => [empNome(p.empresa_id), p.titulo, p.tipo, brlCsv(p.valor_cents), p.status, dateCsv(p.enviada_em), dateCsv(p.validade_em)]))}>
@@ -258,12 +268,12 @@ export default function CorpCrm() {
             <Table>
               <TableHeader><TableRow><TableHead>Empresa</TableHead><TableHead>Título</TableHead><TableHead>Valor</TableHead><TableHead>Status</TableHead><TableHead>Enviada</TableHead><TableHead>Validade</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
-                {propostas.map((p) => (
+                {propostasVisiveis.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>{empNome(p.empresa_id)}</TableCell>
                     <TableCell className="font-medium">{p.titulo}<div className="text-xs text-muted-foreground">{p.tipo || ""}</div></TableCell>
                     <TableCell>{brl(p.valor_cents)}</TableCell>
-                    <TableCell><Badge variant={p.status === "ganha" ? "default" : p.status === "perdida" ? "destructive" : "secondary"}>{p.status}</Badge></TableCell>
+                    <TableCell><Badge variant={p.status === "ganha" ? "default" : p.status === "perdida" ? "destructive" : "secondary"}>{PROP_LABEL[p.status] || p.status}</Badge></TableCell>
                     <TableCell>{d(p.enviada_em)}</TableCell>
                     <TableCell>{d(p.validade_em)}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
@@ -272,7 +282,7 @@ export default function CorpCrm() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!loading && propostas.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">Nenhuma proposta registrada.</TableCell></TableRow>}
+                {!loading && propostasVisiveis.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">Nenhuma proposta registrada.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
