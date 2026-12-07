@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { jsPDF } from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ const db = supabase as any;
 const brl = (c?: number | null) => ((c ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const toCents = (v: string) => Math.round(parseFloat((v || "0").replace(/\./g, "").replace(",", ".")) * 100) || 0;
 const fromCents = (c?: number | null) => (((c ?? 0) / 100).toFixed(2)).replace(".", ",");
-const d = (v?: string | null) => (v ? new Date(v).toLocaleDateString("pt-BR") : "—");
+const d = (v?: string | null) => v ? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split("-").reverse().join("/") : new Date(v).toLocaleDateString("pt-BR")) : "—";
 
 const ESTAGIOS = ["prospeccao", "contato", "reuniao", "proposta", "negociacao", "fechado", "perdido"];
 const ESTAGIO_LABEL: Record<string, string> = {
@@ -68,6 +69,9 @@ export default function CorpCrm() {
   const propostasVisiveis = propostas.filter(p => propFilter === "todas" || (propFilter === "andamento" ? ["aberta","enviada","ganha"].includes(p.status) : p.status === propFilter));
 
   const [dlg, setDlg] = useState<{ table: string; row: Row } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [parcelas, setParcelas] = useState<{ valor_cents: number; vencimento: string; descricao: string }[] | null>(null);
+  const [parcelContrato, setParcelContrato] = useState<Row | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -97,7 +101,7 @@ export default function CorpCrm() {
       .reduce((s, e) => s + (e.valor_negociacao_cents || 0), 0)
       + propostas.filter((p) => ["aberta", "enviada"].includes(p.status)).reduce((s, p) => s + (p.valor_cents || 0), 0);
     const fatMes = faturas.filter((f) => f.pago_em && new Date(f.pago_em) >= mesIni).reduce((s, f) => s + (f.valor_cents || 0), 0);
-    const aReceber = faturas.filter((f) => f.status !== "pago").reduce((s, f) => s + (f.valor_cents || 0), 0);
+    const aReceber = faturas.filter((f) => ["pendente","vencido"].includes(f.status)).reduce((s, f) => s + (f.valor_cents || 0), 0);
     return {
       empresas: empresas.length,
       reunioesMes: reunioes.filter((r) => new Date(r.scheduled_at) >= mesIni).length,
@@ -111,22 +115,25 @@ export default function CorpCrm() {
   }, [empresas, reunioes, propostas, contratos, faturas]);
 
   const save = async () => {
-    if (!dlg) return;
+    if (!dlg || saving) return;
     const { table, row } = dlg;
     const payload = { ...row };
     delete payload.created_at; delete payload.updated_at;
     const id = payload.id; delete payload.id;
     Object.keys(payload).forEach((k) => { if (payload[k] === "") payload[k] = null; });
-    const res = id
-      ? await db.from(table).update(payload).eq("id", id)
-      : await db.from(table).insert(payload);
-    if (res.error) { toast.error(res.error.message); return; }
-    toast.success("Salvo");
-    setDlg(null);
-    load();
+    if (["corp_propostas","corp_contratos"].includes(table) && (!payload.empresa_id || !String(payload.titulo || "").trim() || !(payload.valor_cents > 0))) { toast.error("Informe empresa, título e valor positivo."); return; }
+    if (table === "corp_contratos" && payload.proposta_id && contratos.some(c => c.proposta_id === payload.proposta_id && c.id !== id)) { toast.error("Já existe contrato vinculado à proposta."); return; }
+    setSaving(true);
+    try {
+      const res = id ? await db.from(table).update(payload).eq("id", id).select("id").single() : await db.from(table).insert(payload).select("id").single();
+      if (res.error) { toast.error(res.error.message); return; }
+      toast.success("Salvo"); setDlg(null); await load();
+    } catch { toast.error("Falha ao salvar."); } finally { setSaving(false); }
   };
 
   const remove = async (table: string, id: string) => {
+    if (table === "corp_propostas" && contratos.some(c => c.proposta_id === id)) { toast.error("Proposta vinculada a contrato: preserve o histórico."); return; }
+    if (table === "corp_contratos" && faturas.some(f => f.contrato_id === id)) { toast.error("Contrato possui lançamentos financeiros."); return; }
     if (!confirm("Excluir este registro?")) return;
     const { error } = await db.from(table).delete().eq("id", id);
     if (error) { toast.error(error.message); return; }
@@ -135,6 +142,11 @@ export default function CorpCrm() {
 
   const set = (k: string, v: any) => setDlg((p) => (p ? { ...p, row: { ...p.row, [k]: v } } : p));
 
+  const contratoDaProposta = (p: Row) => contratos.find(c => c.proposta_id === p.id);
+  const situacaoProposta = (p: Row) => { const c = contratoDaProposta(p); if (!c) return PROP_LABEL[p.status] || p.status; const fs = faturas.filter(f => f.contrato_id === c.id && f.status !== "cancelado"); if (c.status === "cancelado") return "Contrato cancelado"; if (c.status === "encerrado") return fs.length && fs.every(f => f.status === "pago") && fs.reduce((s,f)=>s+f.valor_cents,0) === c.valor_cents ? "Finalizada e quitada" : "Serviço finalizado"; return "Contratada"; };
+  const exportProposal = (p: Row) => { const e = empresas.find(x=>x.id===p.empresa_id); const doc = new jsPDF(); const w = 180; let y=20; const line=(s:string,size=11)=>{doc.setFontSize(size); for(const l of doc.splitTextToSize(s,w)){if(y>275){doc.addPage();y=20;}doc.text(l,15,y);y+=size*0.48+2;}}; doc.setTextColor(22,49,94);line("MULTPLICK | Formação Profissional",18);line("PROPOSTA COMERCIAL",15);doc.setTextColor(30,30,30);line(p.titulo,14);line("Empresa: "+(e?.razao_social||"—"));if(e?.cnpj)line("CNPJ: "+e.cnpj);line("Investimento: "+brl(p.valor_cents),14);if(p.validade_em)line("Validade: "+d(p.validade_em));line("Escopo e condições comerciais devem ser confirmados na documentação aprovada.");doc.save("proposta-"+p.id+".pdf"); };
+  const abrirParcelas = (c: Row) => { if (c.status !== "ativo" || !(c.valor_cents > 0) || !c.empresa_id) {toast.error("Selecione contrato ativo com empresa e valor.");return;} if(faturas.some(f=>f.contrato_id===c.id)){toast.error("Já existem lançamentos vinculados. Revise-os na aba Faturamento.");return;} const a=Math.round(c.valor_cents*0.3),b=Math.round((c.valor_cents-a)/2);setParcelContrato(c);setParcelas([{valor_cents:a,vencimento:"",descricao:"Entrada"},{valor_cents:b,vencimento:"",descricao:"Parcela 2"},{valor_cents:c.valor_cents-a-b,vencimento:"",descricao:"Parcela 3"}]); };
+  const salvarParcelas = async () => {if(!parcelContrato||!parcelas||saving)return; if(parcelas.some(p=>!p.vencimento||p.valor_cents<=0)||parcelas.reduce((s,p)=>s+p.valor_cents,0)!==parcelContrato.valor_cents){toast.error("Informe os vencimentos e valores cuja soma seja igual ao contrato.");return;}setSaving(true);try{const check=await db.from("corp_faturamento").select("id").eq("contrato_id",parcelContrato.id).limit(1);if(check.error||check.data?.length){toast.error("Não foi possível confirmar ausência de parcelas anteriores.");return;}const res=await db.from("corp_faturamento").insert(parcelas.map(p=>({...p,empresa_id:parcelContrato.empresa_id,contrato_id:parcelContrato.id,status:"pendente"})));if(res.error){toast.error(res.error.message);return;}toast.success("Parcelas registradas");setParcelas(null);setParcelContrato(null);await load();}catch{toast.error("Falha ao registrar parcelas.");}finally{setSaving(false);}};
   const empresaSelect = (value: string) => (
     <Select value={value || "none"} onValueChange={(v) => set("empresa_id", v === "none" ? null : v)}>
       <SelectTrigger><SelectValue placeholder="Empresa" /></SelectTrigger>
@@ -273,10 +285,12 @@ export default function CorpCrm() {
                     <TableCell>{empNome(p.empresa_id)}</TableCell>
                     <TableCell className="font-medium">{p.titulo}<div className="text-xs text-muted-foreground">{p.tipo || ""}</div></TableCell>
                     <TableCell>{brl(p.valor_cents)}</TableCell>
-                    <TableCell><Badge variant={p.status === "ganha" ? "default" : p.status === "perdida" ? "destructive" : "secondary"}>{PROP_LABEL[p.status] || p.status}</Badge></TableCell>
+                    <TableCell><Badge variant={p.status === "ganha" ? "default" : p.status === "perdida" ? "destructive" : "secondary"}>{situacaoProposta(p)}</Badge></TableCell>
                     <TableCell>{d(p.enviada_em)}</TableCell>
                     <TableCell>{d(p.validade_em)}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
+                      <Button size="sm" variant="outline" onClick={() => exportProposal(p)}>PDF resumo</Button>
+                      {p.status === "ganha" && p.empresa_id && !contratoDaProposta(p) && <Button size="sm" variant="outline" onClick={() => setDlg({table:"corp_contratos",row:{proposta_id:p.id,empresa_id:p.empresa_id,titulo:p.titulo,tipo:p.tipo,valor_cents:p.valor_cents,status:"ativo",observacoes:p.observacoes}})}>Registrar contrato</Button>}
                       <Button size="icon" variant="ghost" onClick={() => setDlg({ table: "corp_propostas", row: p })}><Pencil className="size-4" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => remove("corp_propostas", p.id)}><Trash2 className="size-4 text-destructive" /></Button>
                     </TableCell>
@@ -310,6 +324,7 @@ export default function CorpCrm() {
                     <TableCell><Badge variant={c.status === "ativo" ? "default" : "secondary"}>{c.status}</Badge></TableCell>
                     <TableCell>{d(c.inicio_em)} → {d(c.fim_em)}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
+                      {c.status === "ativo" && <Button size="sm" variant="outline" onClick={() => abrirParcelas(c)}>Gerar parcelas</Button>}
                       <Button size="icon" variant="ghost" onClick={() => setDlg({ table: "corp_contratos", row: c })}><Pencil className="size-4" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => remove("corp_contratos", c.id)}><Trash2 className="size-4 text-destructive" /></Button>
                     </TableCell>
@@ -407,7 +422,7 @@ export default function CorpCrm() {
               <Field label="Título"><Input value={dlg.row.titulo || ""} onChange={(e) => set("titulo", e.target.value)} /></Field>
               <Field label="Tipo"><Input value={dlg.row.tipo || ""} onChange={(e) => set("tipo", e.target.value)} /></Field>
               <Field label="Valor (R$)"><Input value={fromCents(dlg.row.valor_cents)} onChange={(e) => set("valor_cents", toCents(e.target.value))} /></Field>
-              <Field label="Status"><Sel value={dlg.row.status || "aberta"} onChange={(v) => set("status", v)} options={PROP_STATUS} /></Field>
+              <Field label="Status"><Sel value={dlg.row.status || "aberta"} onChange={(v) => set("status", v)} options={PROP_STATUS} labels={PROP_LABEL} /></Field>
               <Field label="Enviada em"><Input type="date" value={dlg.row.enviada_em || ""} onChange={(e) => set("enviada_em", e.target.value)} /></Field>
               <Field label="Validade"><Input type="date" value={dlg.row.validade_em || ""} onChange={(e) => set("validade_em", e.target.value)} /></Field>
               <div className="sm:col-span-2"><Field label="Observações"><Textarea value={dlg.row.observacoes || ""} onChange={(e) => set("observacoes", e.target.value)} /></Field></div>
@@ -416,6 +431,7 @@ export default function CorpCrm() {
 
           {dlg?.table === "corp_contratos" && (
             <div className="grid gap-3 sm:grid-cols-2">
+              {dlg.row.proposta_id && <div className="sm:col-span-2 text-sm text-muted-foreground">Vinculado à proposta. Registre somente após a formalização efetiva.</div>}
               <Field label="Empresa">{empresaSelect(dlg.row.empresa_id || "")}</Field>
               <Field label="Título"><Input value={dlg.row.titulo || ""} onChange={(e) => set("titulo", e.target.value)} /></Field>
               <Field label="Tipo"><Input value={dlg.row.tipo || ""} onChange={(e) => set("tipo", e.target.value)} /></Field>
@@ -449,10 +465,11 @@ export default function CorpCrm() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDlg(null)}>Cancelar</Button>
-            <Button onClick={save}>Salvar</Button>
+            <Button onClick={save} disabled={saving}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!parcelas} onOpenChange={o=>{if(!o&&!saving){setParcelas(null);setParcelContrato(null);}}}><DialogContent><DialogHeader><DialogTitle>Cronograma financeiro</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Sugestão de 30% + 35% + 35%. Confirme valores e datas do contrato. Nenhum pagamento será marcado como recebido.</p>{parcelas?.map((p,i)=><div key={i} className="grid grid-cols-2 gap-2"><div><Label>{p.descricao} (R$)</Label><Input type="number" step="0.01" min="0" value={p.valor_cents/100} onChange={e=>setParcelas(old=>old?.map((x,j)=>i===j?{...x,valor_cents:Math.round(Number(e.target.value)*100)}:x)||null)}/></div><div><Label>Vencimento</Label><Input type="date" value={p.vencimento} onChange={e=>setParcelas(old=>old?.map((x,j)=>i===j?{...x,vencimento:e.target.value}:x)||null)}/></div></div>)}<DialogFooter><Button onClick={salvarParcelas} disabled={saving}>Registrar parcelas pendentes</Button></DialogFooter></DialogContent></Dialog>
     </div>
   );
 }
