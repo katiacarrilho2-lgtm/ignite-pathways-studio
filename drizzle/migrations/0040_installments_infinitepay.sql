@@ -1,0 +1,1 @@
+ALTER TABLE public.installments ADD COLUMN IF NOT EXISTS infinitepay_url text, ADD COLUMN IF NOT EXISTS infinitepay_slug text, ADD COLUMN IF NOT EXISTS infinitepay_nsu text, ADD COLUMN IF NOT EXISTS infinitepay_link_cents integer;

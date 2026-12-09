@@ -1,3 +1,4 @@
+import { linksInfinitePay } from "@/lib/infinitepay";
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -856,6 +857,22 @@ const Inner = () => {
 
   if (loading) return <div className="p-10 text-muted-foreground">Carregando…</div>;
 
+  const [ipLoading, setIpLoading] = useState<string | null>(null);
+  const cobrarInfinite = async (ids: string[], key: string) => {
+    setIpLoading(key);
+    try {
+      const res = await linksInfinitePay(ids);
+      const ok = res.filter(r => r.url);
+      const falhas = res.filter(r => r.error);
+      if (ids.length === 1 && ok[0]?.url) {
+        await navigator.clipboard.writeText(ok[0].url).catch(() => {});
+        toast.success("Link InfinitePay copiado. Cole no WhatsApp do aluno.");
+      } else toast.success(`${ok.length} cobrança(s) InfinitePay prontas`);
+      if (falhas.length) toast.error(`${falhas.length} não gerada(s): ${falhas[0].error}`);
+      load();
+    } catch (e: any) { toast.error(e.message); } finally { setIpLoading(null); }
+  };
+
   const totalPago = installments.filter(i => i.status === "pago").reduce((s, i) => s + i.valor_cents, 0);
   const totalAberto = installments.filter(i => i.status !== "pago").reduce((s, i) => s + i.valor_cents, 0);
   const money = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -1379,6 +1396,9 @@ const Inner = () => {
               <Button onClick={gerarBoletosEmMassa} variant="outline" disabled={bulkBoletoLoading}>
                 <Barcode className="size-4 mr-1" /> {bulkBoletoLoading ? "Gerando…" : "Boletos em massa"}
               </Button>
+              <Button variant="outline" disabled={ipLoading === "all"} onClick={() => { const ids = installments.filter(i => i.status !== "pago" && i.status !== "cancelado").map(i => i.id); ids.length ? cobrarInfinite(ids, "all") : toast.info("Nenhuma parcela em aberto"); }}>
+                {ipLoading === "all" ? "Gerando…" : "InfinitePay em massa"}
+              </Button>
               <Button onClick={() => setAddParcOpen(true)} variant="hero"><Plus className="size-4" /> Nova parcela</Button>
             </div>
           </div>
@@ -1418,6 +1438,11 @@ const Inner = () => {
                                 <MessageCircle className="size-4 mr-1" /> Boleto+Zap
                               </Button>
                             </>
+                          )}
+                          {i.status !== "pago" && i.status !== "cancelado" && (
+                            <Button size="sm" variant="outline" onClick={() => cobrarInfinite([i.id], i.id)} disabled={ipLoading === i.id} title="Gerar e copiar link InfinitePay (Pix ou cartão até 12x)">
+                              <Copy className="size-4 mr-1" /> {ipLoading === i.id ? "…" : "InfinitePay"}
+                            </Button>
                           )}
                           <ParcelaComprovante installmentId={i.id} comprovantePath={i.comprovante_path} onChanged={load} compact />
                           {i.status === "pago" && (

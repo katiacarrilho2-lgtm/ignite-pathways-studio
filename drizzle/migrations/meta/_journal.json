@@ -281,6 +281,13 @@
       "when": 1796146382922,
       "tag": "0039_treinamentos_tentativas",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796810799976,
+      "tag": "0040_installments_infinitepay",
+      "breakpoints": true
     }
   ]
 }

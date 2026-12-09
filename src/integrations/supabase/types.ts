@@ -3038,6 +3038,10 @@ export type Database = {
           enrollment_id: string
           forma_pagamento: string | null
           id: string
+          infinitepay_link_cents: number | null
+          infinitepay_nsu: string | null
+          infinitepay_slug: string | null
+          infinitepay_url: string | null
           numero: number
           observacoes: string | null
           paid_at: string | null
@@ -3057,6 +3061,10 @@ export type Database = {
           enrollment_id: string
           forma_pagamento?: string | null
           id?: string
+          infinitepay_link_cents?: number | null
+          infinitepay_nsu?: string | null
+          infinitepay_slug?: string | null
+          infinitepay_url?: string | null
           numero?: number
           observacoes?: string | null
           paid_at?: string | null
@@ -3075,6 +3083,10 @@ export type Database = {
           enrollment_id?: string
           forma_pagamento?: string | null
           id?: string
+          infinitepay_link_cents?: number | null
+          infinitepay_nsu?: string | null
+          infinitepay_slug?: string | null
+          infinitepay_url?: string | null
           numero?: number
           observacoes?: string | null
           paid_at?: string | null

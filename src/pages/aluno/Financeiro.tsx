@@ -1,3 +1,4 @@
+import { linksInfinitePay } from "@/lib/infinitepay";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -92,6 +93,14 @@ const AlunoFinanceiro = () => {
     } catch (e: any) {
       toast.error(e?.message ?? "Erro ao iniciar pagamento");
     } finally { setPaying(null); }
+  };
+
+  const pagarInfinite = async (r: Row) => {
+    setPaying(r.id);
+    try {
+      const [res] = await linksInfinitePay([r.id]);
+      if (res?.url) window.location.href = res.url; else toast.error(res?.error ?? "Não foi possível abrir o pagamento");
+    } catch (e: any) { toast.error(e.message); } finally { setPaying(null); }
   };
 
   const abrirBoleto = (r: Row) => {
@@ -193,7 +202,8 @@ const AlunoFinanceiro = () => {
                           <Button size="sm" variant="outline" onClick={() => abrirBoleto(r)}>
                             <Barcode className="size-3.5 mr-1" /> Boleto
                           </Button>
-                          <Button size="sm" variant="hero" onClick={() => pagar(r)} disabled={paying === r.id}>{paying === r.id ? "Aguarde…" : "Pagar agora"}</Button>
+                          <Button size="sm" variant="hero" onClick={() => pagarInfinite(r)} disabled={paying === r.id}>{paying === r.id ? "Aguarde…" : "Pagar (Pix ou cartão até 12x)"}</Button>
+                          <Button size="sm" variant="outline" onClick={() => pagar(r)} disabled={paying === r.id}>{paying === r.id ? "Aguarde…" : "Pagar agora"}</Button>
                         </div>
                       )}
                     </td>
