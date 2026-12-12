@@ -11,6 +11,8 @@ import { CalendarCheck, Save, Plus, Download } from "lucide-react";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { logAudit } from "@/lib/audit";
+import { gerarChamadaPdf } from "@/lib/chamadaPdf";
+import { useRef } from "react";
 
 type Turma = { id: string; nome: string };
 type Sessao = { id: string; turma_id: string; data: string; titulo: string | null; classroom_id: string | null; observacoes: string | null };
@@ -31,11 +33,14 @@ const Inner = () => {
   const [marcados, setMarcados] = useState<Record<string, boolean>>({});
   const [obs, setObs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [professor, setProfessor] = useState("");
+  const [loadedKey, setLoadedKey] = useState("");
+  const reqRef = useRef(0);
 
   useEffect(() => {
     (async () => {
       const [t, s] = await Promise.all([
-        supabase.from("turmas").select("id,nome").order("nome"),
+        supabase.from("turmas").select("id,nome,course_id").order("nome"),
         supabase.from("classrooms" as any).select("id,nome").order("nome"),
       ]);
       setTurmas((t.data ?? []) as any);
@@ -45,6 +50,8 @@ const Inner = () => {
 
   const carregar = useCallback(async () => {
     if (!turmaId) return;
+    const req = ++reqRef.current; const key = `${turmaId}|${data}`;
+    setLoadedKey("");
     const { data: ta } = await supabase.from("turma_alunos").select("user_id").eq("turma_id", turmaId);
     const ids = (ta ?? []).map((r: any) => r.user_id);
     let lista: Aluno[] = [];
@@ -53,6 +60,7 @@ const Inner = () => {
       lista = (profs ?? []).map((p: any) => ({ user_id: p.user_id, nome: p.display_name || p.email || p.user_id.slice(0, 8) }))
         .sort((a, b) => a.nome.localeCompare(b.nome));
     }
+    if (req !== reqRef.current) return;
     setAlunos(lista);
 
     const { data: sess } = await supabase.from("class_sessions" as any)
@@ -71,7 +79,22 @@ const Inner = () => {
       lista.forEach(a => { m[a.user_id] = true; });
       setMarcados(m); setObs({});
     }
+    if (req === reqRef.current) setLoadedKey(key);
   }, [turmaId, data]);
+
+  const baixarPdf = async () => {
+    const key = `${turmaId}|${data}`;
+    if (!turmaId || loadedKey !== key) return toast.error("Aguarde a lista da turma carregar");
+    const t: any = turmas.find(x => x.id === turmaId);
+    let curso = "";
+    if (t?.course_id) {
+      const { data: c } = await supabase.from("courses").select("title").eq("id", t.course_id).maybeSingle();
+      curso = (c as any)?.title ?? "";
+    }
+    if (`${turmaId}|${data}` !== key) return;
+    const doc = gerarChamadaPdf({ curso, turma: t?.nome ?? "", data, professor, alunos: alunos.map(a => a.nome) });
+    doc.save(`lista-chamada-${(t?.nome ?? "turma").replace(/[^\w-]+/g, "-")}-${data}.pdf`);
+  };
 
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -121,6 +144,7 @@ const Inner = () => {
           </Select>
         </div>
         <div><Label>Data</Label><Input type="date" value={data} onChange={e => setData(e.target.value)} /></div>
+        <div><Label>Professor(a) no PDF (opcional)</Label><Input value={professor} onChange={e => setProfessor(e.target.value)} placeholder="Em branco = linha para preencher" /></div>
         <div><Label>Aula / conteúdo</Label><Input value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Ex.: Instalação de split" /></div>
         <div><Label>Sala</Label>
           <Select value={classroomId} onValueChange={setClassroomId}>
@@ -138,6 +162,7 @@ const Inner = () => {
             {sessao && <Badge>Chamada já iniciada</Badge>}
             <div className="ml-auto flex gap-2">
               <Button variant="outline" size="sm" onClick={exportar} disabled={!alunos.length}><Download className="size-4" /> CSV</Button>
+              <Button variant="outline" size="sm" onClick={baixarPdf} disabled={loadedKey !== `${turmaId}|${data}`}><Download className="size-4" /> Baixar lista de chamada PDF</Button>
               <Button size="sm" onClick={salvar} disabled={saving}><Save className="size-4" /> {saving ? "Salvando…" : "Salvar chamada"}</Button>
             </div>
           </div>

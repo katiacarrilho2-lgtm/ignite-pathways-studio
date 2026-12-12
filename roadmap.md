@@ -109,3 +109,4 @@
 - [x] Tabelas store_* + RLS por conta, catálogo, carrinho, checkout, webhook, CRM, financeiro, admin (/admin/loja)
 - [ ] Informar InfiniteTag da InfinitePay no painel (Loja › Pagamentos) e fazer 1 compra real de valor mínimo — depende do usuário
 - [ ] Cadastrar produtos/preços/imagens — depende do usuário
+- [x] PDF da lista de chamada
