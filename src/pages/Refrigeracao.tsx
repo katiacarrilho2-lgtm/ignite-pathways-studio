@@ -7,6 +7,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { CheckCircle2, CreditCard, MessageCircle, ShieldCheck, Snowflake, BadgeCheck, FileCheck2, Award, Clock, Wrench, Building2, Briefcase, GraduationCap, ArrowRight, Star, Gift } from "lucide-react";
 import { BF_MSG } from "@/components/site/BlackFridayRefrigeracao";
 import heroImg from "@/assets/refrigeracao-hero.jpg";
+import vanderleiVideo from "@/assets/depoimento-vanderlei.mp4.asset.json";
 import { youtubeIdFromUrl } from "@/lib/courseMedia";
 import { SECTION_REFRIGERACAO, REFRIGERACAO_DEFAULTS, RefrigeracaoSettings, mergeRefrigeracao, Plano } from "@/lib/refrigeracaoPage";
 
@@ -77,16 +78,88 @@ export default function Refrigeracao() {
   return (
     <div style={{ background: SOFT }}>
       <Navbar />
-      <section aria-label="Campanha de Natal" className="pt-24 pb-8 text-center" style={{ background: `linear-gradient(135deg, ${NAVY}, ${BLUE})` }}>
-        <div className="container max-w-4xl text-white">
-          <h2 className="text-2xl md:text-4xl font-black" style={{ color: ICE }}>🎄 Campanha de Natal: MATRÍCULA GRÁTIS até 25/12</h2>
-          <p className="mt-3 text-base md:text-lg">Técnico em Refrigeração e Climatização — por competência (pra quem já trabalha na área) ou regular (pra quem está começando). Garanta a sua vaga e comece 2027 com diploma técnico.</p>
+      <style>{`
+        .refrigeracao-natal {
+          --natal-deep: 215 87% 12%; --natal-blue: 212 86% 43%;
+          --natal-gold: 43 83% 65%; --natal-gold-light: 45 100% 88%;
+          --natal-white: 0 0% 100%; --natal-ice: 195 88% 86%;
+          --natal-red: 353 76% 45%; --natal-green: 145 70% 30%;
+          position: relative; isolation: isolate; overflow: hidden; padding: 120px 0 44px;
+          color: hsl(var(--natal-white));
+          background: radial-gradient(ellipse at 94% 8%, hsl(var(--natal-gold) / .25), transparent 48%), linear-gradient(125deg, hsl(var(--natal-deep)), hsl(var(--natal-blue)));
+          border-bottom: 2px solid hsl(var(--natal-gold) / .8);
+        }
+        .refrigeracao-natal-content { position: relative; z-index: 2; }
+        .refrigeracao-natal-copy { max-width: 740px; }
+        .refrigeracao-natal-pill { display: inline-flex; align-items: center; gap: 9px; border: 1px solid hsl(var(--natal-gold) / .7); border-radius: 999px; padding: 8px 17px; font-size: 11px; font-weight: 800; letter-spacing: .2em; color: hsl(var(--natal-gold-light)); background: hsl(var(--natal-deep) / .35); }
+        .refrigeracao-natal-title { margin-top: 22px; font-size: clamp(30px, 4.2vw, 54px); font-weight: 900; line-height: 1; letter-spacing: -.035em; }
+        .refrigeracao-natal-offer { display: flex; align-items: baseline; flex-wrap: wrap; gap: 18px; margin-top: 6px; }
+        .refrigeracao-natal-free { font-size: clamp(68px, 8vw, 110px); background: linear-gradient(155deg, hsl(var(--natal-gold-light)) 10%, hsl(var(--natal-gold)) 54%, hsl(var(--natal-gold-light)) 100%); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .refrigeracao-natal-deadline { font-size: clamp(23px, 2.5vw, 32px); letter-spacing: -.02em; font-weight: 700; }
+        .refrigeracao-natal-description { max-width: 620px; margin-top: 20px; font-size: 17px; line-height: 1.7; color: hsl(var(--natal-white) / .9); }
+        .refrigeracao-natal-cta { background: hsl(var(--natal-green)); color: hsl(var(--natal-white)); border: 1px solid hsl(var(--natal-white) / .2); box-shadow: 0 10px 30px hsl(var(--natal-deep) / .35); }
+        .refrigeracao-natal-art { position: absolute; width: 440px; height: 470px; right: max(0px, calc((100vw - 1280px) / 2)); top: 80px; pointer-events: none; z-index: 0; }
+        .refrigeracao-natal-art .natal-gold { color: hsl(var(--natal-gold)); }
+        .refrigeracao-natal-art .natal-red { color: hsl(var(--natal-red)); }
+        .refrigeracao-natal-art .natal-ice { color: hsl(var(--natal-ice)); }
+        @media (max-width: 1023px) {
+          .refrigeracao-natal-art { right: -70px; opacity: .6; width: 320px; }
+          .refrigeracao-natal-copy { max-width: 650px; }
+        }
+        @media (max-width: 767px) {
+          .refrigeracao-natal { padding: 112px 0 34px; }
+          .refrigeracao-natal-art { width: 190px; height: 210px; right: -28px; top: 80px; opacity: .3; }
+          .refrigeracao-natal-copy { text-align: left; }
+          .refrigeracao-natal-pill { font-size: 9px; padding: 8px 12px; letter-spacing: .15em; }
+          .refrigeracao-natal-title { margin-top: 26px; }
+          .refrigeracao-natal-offer { gap: 12px; }
+          .refrigeracao-natal-description { font-size: 15px; }
+          .refrigeracao-natal-cta { width: 100%; font-size: 16px; }
+        }
+      `}</style>
+      <section aria-label="Campanha de Natal" className="refrigeracao-natal">
+        <svg className="refrigeracao-natal-art" viewBox="0 0 440 470" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="refrigeracao-natal-bokeh"><feGaussianBlur stdDeviation="7" /></filter>
+            {["red", "gold", "ice"].map((color) => (
+              <radialGradient key={color} id={`refrigeracao-natal-bauble-${color}`} cx="30%" cy="25%" r="75%">
+                <stop offset="0%" stopColor="hsl(var(--natal-white))" stopOpacity=".85" />
+                <stop offset="25%" stopColor={`hsl(var(--natal-${color}))`} />
+                <stop offset="70%" stopColor={`hsl(var(--natal-${color}))`} />
+                <stop offset="100%" stopColor="hsl(var(--natal-deep))" stopOpacity=".8" />
+              </radialGradient>
+            ))}
+          </defs>
+          <g filter="url(#refrigeracao-natal-bokeh)" opacity=".5">
+            {[[50, 130, 12], [310, 325, 18], [170, 365, 10], [390, 80, 16], [75, 280, 8], [380, 420, 13], [250, 80, 9], [420, 240, 14]].map(([cx, cy, r], i) => (
+              <circle key={i} cx={cx} cy={cy} r={r} fill={i % 3 === 0 ? "hsl(var(--natal-gold))" : i % 3 === 1 ? "hsl(var(--natal-white))" : "hsl(var(--natal-ice))"} />
+            ))}
+          </g>
+          {[[105, 160, 50, "natal-red"], [235, 245, 62, "natal-gold"], [360, 120, 44, "natal-ice"]].map(([cx, cy, radius, color], i) => (
+            <g key={i} className={String(color)}>
+              <line x1={cx} y1="0" x2={cx} y2={Number(cy) - Number(radius) - 12} stroke="hsl(var(--natal-gold-light))" strokeWidth="1" opacity=".65" />
+              <rect x={Number(cx) - 9} y={Number(cy) - Number(radius) - 12} width="18" height="14" rx="3" fill="hsl(var(--natal-gold))" />
+              <circle cx={cx} cy={cy} r={radius} fill={`url(#refrigeracao-natal-bauble-${String(color).replace("natal-", "")})`} />
+              <path d={`M ${Number(cx) - Number(radius) * .55} ${Number(cy) - Number(radius) * .4} Q ${cx} ${Number(cy) - Number(radius) * .9} ${Number(cx) + Number(radius) * .45} ${Number(cy) - Number(radius) * .45}`} fill="none" stroke="hsl(var(--natal-white))" strokeWidth="2" opacity=".45" />
+            </g>
+          ))}
+          <g fill="hsl(var(--natal-gold-light))">
+            {[[50, 60, 9], [180, 120, 6], [340, 300, 10], [100, 350, 7], [415, 175, 6], [260, 380, 5]].map(([x, y, size], i) => (
+              <path key={i} d={`M ${x} ${y - size} Q ${x} ${y} ${x + size} ${y} Q ${x} ${y} ${x} ${y + size} Q ${x} ${y} ${x - size} ${y} Q ${x} ${y} ${x} ${y - size} Z`} />
+            ))}
+          </g>
+        </svg>
+        <div className="container refrigeracao-natal-content">
+          <div className="refrigeracao-natal-copy">
+          <span className="refrigeracao-natal-pill"><Star className="size-3" /> CAMPANHA DE NATAL</span>
+          <h2 className="refrigeracao-natal-title">MATRÍCULA<span className="refrigeracao-natal-offer"><span className="refrigeracao-natal-free">GRÁTIS</span><span className="refrigeracao-natal-deadline">até 25/12</span></span></h2>
+          <p className="refrigeracao-natal-description">Técnico em Refrigeração e Climatização — por competência ou regular. Garanta a sua vaga e comece 2027 com diploma técnico.</p>
           <a href={wa(s.whatsapp, ANALISE_GRATUITA_MSG)} target="_blank" rel="noopener noreferrer"
             onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "natal_banner" })}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 mt-6 text-lg font-extrabold shadow-2xl transition-transform hover:scale-105"
-            style={{ background: ICE, color: NAVY }}>
+            className="refrigeracao-natal-cta inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 mt-6 text-lg font-extrabold transition-transform hover:scale-105">
             <MessageCircle className="size-5" /> Quero minha matrícula grátis
           </a>
+          </div>
         </div>
       </section>
       {s.campanha_ativa && s.campanha_texto && (
@@ -190,9 +263,12 @@ export default function Refrigeracao() {
             ))}
           </div>
         )}
-        <figure className="max-w-3xl mx-auto mt-8 rounded-2xl bg-white shadow-lg p-8 text-center border-t-4" style={{ borderColor: BLUE }}>
-          <blockquote className="text-xl md:text-2xl font-bold" style={{ color: NAVY }}>É aula prática, mão na massa. Você aprende bastante mesmo! Já estou comprando as ferramentas, já vou começar a trabalhar!</blockquote>
-          <figcaption className="mt-4 text-sm font-semibold" style={{ color: BLUE }}>José Vanderlei — aluno de Andradina/SP</figcaption>
+        <figure className="max-w-3xl mx-auto mt-8 rounded-2xl shadow-lg p-5 md:p-8 border-t-4 grid md:grid-cols-[240px_1fr] gap-6 md:gap-8 items-center" style={{ borderColor: BLUE, background: "hsl(var(--card))" }}>
+          <video aria-label="Depoimento de José Vanderlei" src={vanderleiVideo.url} controls preload="metadata" playsInline width={406} height={720} className="w-full max-w-[280px] md:max-w-none mx-auto aspect-[406/720] object-contain rounded-xl" />
+          <div className="text-center md:text-left">
+            <blockquote className="text-xl md:text-2xl font-bold" style={{ color: NAVY }}>É aula prática, mão na massa. Você aprende bastante mesmo! Já estou comprando as ferramentas, já vou começar a trabalhar!</blockquote>
+            <figcaption className="mt-4 text-sm font-semibold" style={{ color: BLUE }}>José Vanderlei — aluno de Andradina/SP</figcaption>
+          </div>
         </figure>
       </section>
 
