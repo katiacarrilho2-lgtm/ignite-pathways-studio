@@ -14,24 +14,22 @@ const waLink = (m: string) => `https://wa.me/${WHATSAPP}?text=${encodeURICompone
  * regressiva e CTA para o WhatsApp.
  */
 export function CampaignBanner({ campaign }: { campaign: Campaign }) {
-  if (!campaign.enabled) return null;
-
   const expires = useMemo(() => new Date(campaign.expiresAt).getTime(), [campaign.expiresAt]);
   const [now, setNow] = useState(Date.now());
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 
   const remaining = expires - now;
-  if (remaining <= 0) return null;
+  if (!campaign.enabled || remaining <= 0) return null;
 
   const days = Math.floor(remaining / 86400000);
   const hh = String(Math.floor((remaining % 86400000) / 3600000)).padStart(2, "0");
   const mm = String(Math.floor((remaining % 3600000) / 60000)).padStart(2, "0");
   const ss = String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0");
 
-  const [copied, setCopied] = useState(false);
   const copyCoupon = async () => {
     try {
       await navigator.clipboard.writeText(campaign.couponCode);

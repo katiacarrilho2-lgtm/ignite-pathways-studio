@@ -92,6 +92,7 @@ const Inner = () => {
   const [tab, setTab] = useState(initialTab);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [ipLoading, setIpLoading] = useState<string | null>(null);
   const [profile, setProfile] = useState<any>({ username: "", display_name: "", email: "" });
   const [sp, setSp] = useState<any>({});
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -857,7 +858,6 @@ const Inner = () => {
 
   if (loading) return <div className="p-10 text-muted-foreground">Carregando…</div>;
 
-  const [ipLoading, setIpLoading] = useState<string | null>(null);
   const cobrarInfinite = async (ids: string[], key: string) => {
     setIpLoading(key);
     try {

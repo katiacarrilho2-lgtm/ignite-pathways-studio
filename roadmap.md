@@ -1,5 +1,9 @@
 # Roadmap — Rede Multplick
 
+## Correção de telas brancas e auditoria das páginas
+- [x] Corrigida a ordem de hooks da ficha compartilhada de alunos e da faixa promocional; 21 testes aprovados, incluindo carregamento em admin/polo, ativação e expiração da campanha.
+- [x] Auditoria em 323 arquivos sem erros de ordem de hooks; 10 telas admin abertas no navegador com dados interceptados/simulados e 8 páginas públicas abertas sem erro de execução. Sessão real da proprietária indisponível: dados reais e todas as ações autenticadas não verificados. Compilação aprovada; não publicado.
+
 ## Mercado Pago automático na campanha (autorizado)
 - [x] Conta vinculada e validada com leitura do Mercado Pago; registros privados por ficha e confirmação transacional no campo de pagamento existente, sem matrícula acadêmica automática.
 - [x] Checkout Pix/cartão até 12x implementado; retorno, cadastro público, consulta de pendência e acesso por capacidade testados em desktop/celular, 8 testes de regras aprovados. Nenhuma preferência/cobrança criada; ficha de teste removida. Pagamento aprovado real e abertura do checkout pelo comprador ainda não verificados.
