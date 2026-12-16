@@ -5,7 +5,7 @@ import { Navbar } from "@/components/site/Navbar";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CheckCircle2, CreditCard, MessageCircle, ShieldCheck, Snowflake, BadgeCheck, FileCheck2, Award, Clock, Wrench, Building2, Briefcase, GraduationCap, ArrowRight, Star, Gift } from "lucide-react";
-import { BlackFridayRefrigeracao, BF_MSG } from "@/components/site/BlackFridayRefrigeracao";
+import { BF_MSG } from "@/components/site/BlackFridayRefrigeracao";
 import heroImg from "@/assets/refrigeracao-hero.jpg";
 import { youtubeIdFromUrl } from "@/lib/courseMedia";
 import { SECTION_REFRIGERACAO, REFRIGERACAO_DEFAULTS, RefrigeracaoSettings, mergeRefrigeracao, Plano } from "@/lib/refrigeracaoPage";
@@ -14,23 +14,33 @@ import { SECTION_REFRIGERACAO, REFRIGERACAO_DEFAULTS, RefrigeracaoSettings, merg
 const NAVY = "#002f5b"; const NAVY2 = "#00376b"; const ICE = "#38d6ff"; const BLUE = "#1274bf"; const SOFT = "#ecf4fa";
 
 const wa = (n: string, m: string) => `https://wa.me/${n}?text=${encodeURIComponent(m)}`;
+const ANALISE_GRATUITA_MSG = "Olá! Quero uma análise gratuita do meu perfil para o Técnico em Refrigeração.";
+const NATAL_FAQS = [
+  { q: "O diploma é válido em todo o Brasil?", a: "Sim. É um diploma técnico emitido por instituição credenciada, com registro que pode ser validado no SISTEC/MEC." },
+  { q: "Com o diploma, consigo registro no CFT?", a: "Sim. Com o diploma você solicita seu registro no CFT/CRT, pode emitir TRT e assinar PMOC, como manda a Lei 13.589/2018." },
+  { q: "Já trabalho na área há anos. Preciso fazer o curso inteiro?", a: "Não. Pelo caminho do Técnico por Competência (Lei 9.394/96, art. 41), sua experiência é analisada e avaliada — e vira diploma em até 10 dias úteis após a aprovação na avaliação." },
+  { q: "Nunca trabalhei com refrigeração. Posso fazer?", a: "Pode. O caminho é o Técnico Regular: formação completa, do zero, com aulas EAD no seu ritmo." },
+  { q: "É tudo online?", a: "Sim, 100% online: análise, estudos e avaliação feitos de onde você estiver, no seu ritmo." },
+  { q: "Quanto custa e como pago?", a: "R$ 999,90 à vista no Pix ou 12x de R$ 102,00 no cartão. E até 25/12 a matrícula é grátis, pela Campanha de Natal." },
+];
 
 const PlanoCard = ({ p, num, slug }: { p: Plano; num: string; slug: string }) => (
   <div className="rounded-3xl p-8 flex flex-col shadow-2xl border-t-8 transition-transform hover:-translate-y-1" style={{ background: "#fff", borderColor: BLUE }}>
     <span className="text-xs font-bold uppercase tracking-widest" style={{ color: BLUE }}>{p.subtitulo}</span>
     <h3 className="text-3xl font-black mt-2" style={{ color: NAVY }}>{p.titulo}</h3>
     <p className="mt-3 text-sm" style={{ color: "#334" }}>{p.publico}</p>
+    {slug === "tecnico-refrigeracao-climatizacao-competencia" && (
+      <p className="mt-3 flex gap-2 text-sm font-semibold" style={{ color: NAVY2 }}><Clock className="size-5 shrink-0" style={{ color: BLUE }} />Diploma em até 10 dias úteis após a aprovação na avaliação.</p>
+    )}
     <ul className="mt-4 space-y-2 flex-1">
       {p.beneficios.split("\n").filter(Boolean).map((b) => (
         <li key={b} className="flex gap-2 text-sm" style={{ color: "#223" }}><CheckCircle2 className="size-5 shrink-0" style={{ color: BLUE }} />{b}</li>
       ))}
     </ul>
-    {(p.preco_avista || p.preco_parcelado) && (
-      <div className="mt-5 rounded-xl p-4 text-center" style={{ background: SOFT }}>
-        {p.preco_avista && <div className="text-3xl font-extrabold" style={{ color: NAVY }}>{p.preco_avista}</div>}
-        {p.preco_parcelado && <div className="text-sm mt-1" style={{ color: NAVY2 }}>{p.preco_parcelado}</div>}
-      </div>
-    )}
+    <div className="mt-5 rounded-xl p-4 text-center" style={{ background: SOFT }}>
+      <div className="text-2xl font-extrabold" style={{ color: NAVY }}>R$ 999,90 à vista no Pix</div>
+      <div className="text-sm mt-1" style={{ color: NAVY2 }}>ou 12x de R$ 102,00 no cartão</div>
+    </div>
     <div className="mt-5 grid gap-2">
       {(
         <a href={`/matricula/${slug}${p.link_pagamento ? `?pagar=${encodeURIComponent(p.link_pagamento)}` : ""}`}
@@ -67,7 +77,18 @@ export default function Refrigeracao() {
   return (
     <div style={{ background: SOFT }}>
       <Navbar />
-      <BlackFridayRefrigeracao whatsapp={s.whatsapp} />
+      <section aria-label="Campanha de Natal" className="pt-24 pb-8 text-center" style={{ background: `linear-gradient(135deg, ${NAVY}, ${BLUE})` }}>
+        <div className="container max-w-4xl text-white">
+          <h2 className="text-2xl md:text-4xl font-black" style={{ color: ICE }}>🎄 Campanha de Natal: MATRÍCULA GRÁTIS até 25/12</h2>
+          <p className="mt-3 text-base md:text-lg">Técnico em Refrigeração e Climatização — por competência (pra quem já trabalha na área) ou regular (pra quem está começando). Garanta a sua vaga e comece 2027 com diploma técnico.</p>
+          <a href={wa(s.whatsapp, ANALISE_GRATUITA_MSG)} target="_blank" rel="noopener noreferrer"
+            onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "natal_banner" })}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 mt-6 text-lg font-extrabold shadow-2xl transition-transform hover:scale-105"
+            style={{ background: ICE, color: NAVY }}>
+            <MessageCircle className="size-5" /> Quero minha matrícula grátis
+          </a>
+        </div>
+      </section>
       {s.campanha_ativa && s.campanha_texto && (
         <div className=" text-center py-3 font-bold" style={{ background: ICE, color: NAVY }}>❄️ {s.campanha_texto}</div>
       )}
@@ -90,7 +111,7 @@ export default function Refrigeracao() {
               <a href="#modalidades" className="inline-flex items-center gap-2 rounded-xl px-7 py-4 text-lg font-extrabold shadow-2xl transition-transform hover:scale-105" style={{ background: ICE, color: NAVY }}>
                 Quero meu diploma <ArrowRight className="size-5" />
               </a>
-              <a href={wa(s.whatsapp, "Olá! Quero uma análise gratuita do meu perfil para o Técnico em Refrigeração.")} target="_blank" rel="noopener noreferrer" onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "profile_analysis" })} className="inline-flex items-center gap-2 rounded-xl px-6 py-4 font-bold border-2 border-white/70 hover:bg-white/10">
+              <a href={wa(s.whatsapp, ANALISE_GRATUITA_MSG)} target="_blank" rel="noopener noreferrer" onClick={() => window.__lovableEvents?.track?.("project.whatsapp_clicked", { placement: "profile_analysis" })} className="inline-flex items-center gap-2 rounded-xl px-6 py-4 font-bold border-2 border-white/70 hover:bg-white/10">
                 <MessageCircle className="size-5" /> Análise gratuita
               </a>
             </div>
@@ -146,9 +167,20 @@ export default function Refrigeracao() {
         </div>
       </section>
 
-      {s.fotos.length > 0 && (
-        <section className="py-14 container">
-          <h2 className="text-3xl font-extrabold text-center" style={{ color: NAVY }}>Nossos alunos e treinamentos</h2>
+      <section className="py-14 container">
+        <div className="max-w-4xl mx-auto rounded-3xl bg-white shadow-xl p-8 md:p-10 text-center border-t-4" style={{ borderColor: ICE }}>
+          <BadgeCheck className="size-12 mx-auto" style={{ color: BLUE }} />
+          <h2 className="text-3xl md:text-4xl font-black mt-4" style={{ color: NAVY }}>Diploma de verdade, que você pode conferir</h2>
+          <p className="mt-4 text-base md:text-lg" style={{ color: "#445" }}>Seu diploma é emitido pela Unicorp e Faculdade LA, instituições credenciadas, com registro validável no SISTEC/MEC — o portal oficial do Ministério da Educação. Antes de se matricular, confira você mesmo.</p>
+          <a href="https://sistec.mec.gov.br" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl px-7 py-3 mt-6 font-bold text-white" style={{ background: NAVY }}>
+            <ShieldCheck className="size-5" /> Validar no SISTEC <ArrowRight className="size-5" />
+          </a>
+        </div>
+      </section>
+
+      <section className="py-14 container">
+        <h2 className="text-3xl font-extrabold text-center" style={{ color: NAVY }}>Nossos alunos e treinamentos</h2>
+        {s.fotos.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-8">
             {s.fotos.map((f, i) => (
               <figure key={i} className="rounded-xl overflow-hidden bg-white shadow">
@@ -157,8 +189,12 @@ export default function Refrigeracao() {
               </figure>
             ))}
           </div>
-        </section>
-      )}
+        )}
+        <figure className="max-w-3xl mx-auto mt-8 rounded-2xl bg-white shadow-lg p-8 text-center border-t-4" style={{ borderColor: BLUE }}>
+          <blockquote className="text-xl md:text-2xl font-bold" style={{ color: NAVY }}>É aula prática, mão na massa. Você aprende bastante mesmo! Já estou comprando as ferramentas, já vou começar a trabalhar!</blockquote>
+          <figcaption className="mt-4 text-sm font-semibold" style={{ color: BLUE }}>José Vanderlei — aluno de Andradina/SP</figcaption>
+        </figure>
+      </section>
 
       <section className="py-16 text-white" style={{ background: `linear-gradient(160deg, ${NAVY} 0%, ${NAVY2} 100%)` }}>
         <div className="container">
@@ -189,22 +225,20 @@ export default function Refrigeracao() {
         </div>
       </section>
 
-      {s.faqs.length > 0 && (
-        <section className="py-14 container max-w-3xl">
-          <h2 className="text-3xl font-extrabold text-center" style={{ color: NAVY }}>Dúvidas frequentes</h2>
-          <Accordion type="single" collapsible className="mt-6 bg-white rounded-2xl px-5">
-            {s.faqs.map((f, i) => (
-              <AccordionItem key={i} value={`f${i}`}><AccordionTrigger style={{ color: NAVY }}>{f.q}</AccordionTrigger><AccordionContent>{f.a}</AccordionContent></AccordionItem>
-            ))}
-          </Accordion>
-        </section>
-      )}
+      <section className="py-14 container max-w-3xl">
+        <h2 className="text-3xl font-extrabold text-center" style={{ color: NAVY }}>Dúvidas frequentes</h2>
+        <Accordion type="single" collapsible className="mt-6 bg-white rounded-2xl px-5">
+          {NATAL_FAQS.map((f, i) => (
+            <AccordionItem key={i} value={`f${i}`}><AccordionTrigger style={{ color: NAVY }}>{f.q}</AccordionTrigger><AccordionContent>{f.a}</AccordionContent></AccordionItem>
+          ))}
+        </Accordion>
+      </section>
 
       <section className="py-16 text-white text-center" style={{ background: `linear-gradient(135deg, ${BLUE}, ${NAVY})` }}>
         <div className="container max-w-3xl">
           <GraduationCap className="size-14 mx-auto" style={{ color: ICE }} />
           <h2 className="text-3xl md:text-5xl font-black mt-4">Seu diploma técnico começa hoje</h2>
-          <p className="mt-3 text-lg opacity-90 flex items-center justify-center gap-2"><Clock className="size-5" /> Vagas com condição especial por tempo limitado</p>
+          <p className="mt-3 text-lg opacity-90 flex items-center justify-center gap-2"><Clock className="size-5" /> Matrícula grátis só até 25/12. Depois, volta ao valor normal — garanta a sua vaga agora.</p>
           <a href="#modalidades" className="inline-flex items-center gap-2 mt-8 rounded-xl px-10 py-5 text-xl font-black shadow-2xl transition-transform hover:scale-105" style={{ background: ICE, color: NAVY }}>
             Garantir minha vaga <ArrowRight className="size-6" />
           </a>
