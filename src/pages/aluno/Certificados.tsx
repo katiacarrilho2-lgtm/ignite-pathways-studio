@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Award, Download, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 import { baixarCertificadoPdf, type CertificadoRecord, type CertificadoSnapshot } from "@/lib/certificadoPdf";
 
 type Row = CertificadoRecord & { id: string; course?: { title: string } | null };
@@ -12,16 +13,25 @@ const Certificados = () => {
   const [loading, setLoading] = useState(true);
   const [baixando, setBaixando] = useState<string | null>(null);
 
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
+
   useEffect(() => {
+    if (authLoading) return;
+    if (!userId) { setList([]); setLoading(false); return; }
+    let ativo = true;
     (async () => {
       const { data } = await supabase
         .from("certificates")
         .select("id,numero,codigo_validacao,emitido_em,status,nota_final,carga_horaria_horas,snapshot,course:courses(title)")
+        .eq("user_id", userId)
         .order("emitido_em", { ascending: false });
+      if (!ativo) return;
       setList((data ?? []) as unknown as Row[]);
       setLoading(false);
     })();
-  }, []);
+    return () => { ativo = false; };
+  }, [userId, authLoading]);
 
   const baixar = async (c: Row) => {
     setBaixando(c.id);

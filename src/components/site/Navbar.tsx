@@ -4,7 +4,6 @@ import { Menu, X, GraduationCap } from "lucide-react";
 import defaultLogo from "@/assets/multplick-logo.png";
 import { useSiteIdentity } from "./SiteTheme";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
 
 const links = [
   { to: "/", label: "Início" },
@@ -28,8 +27,7 @@ export const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
-  const { user, isStaff } = useAuth();
-  const areaHref = user ? (isStaff ? "/admin" : "/aluno") : "/aluno/login";
+  const areaHref = "/aluno";
   const logo = useSiteIdentity().logo_url || defaultLogo;
 
 
@@ -56,14 +54,14 @@ export const Navbar = () => {
             className="h-14 md:h-16 w-auto transition-smooth drop-shadow-sm"
           />
         </Link>
-        <nav className="hidden lg:flex items-center gap-7">
+        <nav className="hidden xl:flex flex-1 min-w-0 flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4">
           {links.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               end={l.to === "/"}
               className={({ isActive }) =>
-                `text-sm font-medium transition-smooth hover:text-primary-glow ${
+                `text-sm font-medium whitespace-nowrap transition-smooth hover:text-primary-glow ${
                   isActive ? "text-primary" : scrolled ? "text-foreground" : "text-foreground"
                 }`
               }
@@ -72,34 +70,34 @@ export const Navbar = () => {
             </NavLink>
           ))}
         </nav>
-        <div className="hidden lg:flex items-center gap-2">
-          <Button asChild variant="outline" size="sm">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button asChild size="sm" className="font-semibold shadow-card-soft">
             <Link to={areaHref}>
-              <GraduationCap className="size-4" /> Meus Cursos
+              <GraduationCap className="size-4" /> Área do Aluno
             </Link>
           </Button>
-          <Button asChild variant="hero" size="sm">
+          <Button asChild variant="hero" size="sm" className="hidden xl:inline-flex">
             <Link to="/empresas">Convênio Empresarial</Link>
           </Button>
+          <button className="xl:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu">
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
-        <button className="lg:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu">
-          {open ? <X /> : <Menu />}
-        </button>
       </div>
       {open && (
-        <div className="lg:hidden border-t bg-background">
-          <div className="container py-4 flex flex-col gap-3">
+        <div className="xl:hidden border-t bg-background">
+          <div className="container py-4 flex flex-col gap-3 max-h-[calc(100dvh-5rem)] overflow-y-auto">
+            <Button asChild size="lg" className="font-semibold shrink-0">
+              <Link to={areaHref}>
+                <GraduationCap className="size-4" /> Área do Aluno
+              </Link>
+            </Button>
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === "/"} className="py-2 text-foreground font-medium">
                 {l.label}
               </NavLink>
             ))}
-            <Button asChild variant="outline" className="mt-2">
-              <Link to={areaHref}>
-                <GraduationCap className="size-4" /> Meus Cursos
-              </Link>
-            </Button>
-            <Button asChild variant="hero" className="mt-2">
+            <Button asChild variant="hero" className="mt-2 shrink-0">
               <Link to="/empresas">Convênio Empresarial</Link>
             </Button>
           </div>

@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { maskCpf } from "@/lib/cpf";
 import { baixarCertificadoPdf, type CertificadoSnapshot } from "@/lib/certificadoPdf";
+import { matriculaConcluida, observacoesDaEmissao, temCertificadoAtivo } from "@/lib/certificateIssueRules";
 
 type Row = {
   id: string; user_id: string; course_id: string; numero: string;
@@ -49,6 +50,29 @@ const Inner = () => {
   const emptyForm = { user_id: "", course_id: "", numero: genNumber(), carga_horaria: "", nota_final: "", observacoes: "",
     incluir_historico: false, incluir_conteudo: false, conteudo_programatico: "", historico_obs: "", salvar_padrao: true };
   const [form, setForm] = useState(emptyForm);
+  const [justificativa, setJustificativa] = useState("");
+  // Situação da matrícula do aluno/curso escolhidos; `key` evita usar resposta de outra seleção.
+  const [matricula, setMatricula] = useState<{ key: string; concluida: boolean; existe: boolean } | null>(null);
+  const [emitindo, setEmitindo] = useState(false);
+  const selKey = form.user_id && form.course_id ? `${form.user_id}:${form.course_id}` : "";
+  const matriculaAtual = matricula && matricula.key === selKey ? matricula : null;
+  const duplicado = !!selKey && temCertificadoAtivo(list, form.user_id, form.course_id);
+  const precisaJustificar = !!matriculaAtual && !matriculaAtual.concluida;
+  const podeEmitir = !!matriculaAtual && !duplicado && !emitindo && (!precisaJustificar || !!justificativa.trim());
+
+  useEffect(() => {
+    if (!selKey) return;
+    let ativo = true;
+    (async () => {
+      const { data, error } = await supabase.from("enrollments").select("status,progress,completed_at")
+        .eq("user_id", form.user_id).eq("course_id", form.course_id);
+      if (!ativo) return;
+      if (error) { toast.error("Não foi possível verificar a matrícula: " + error.message); return; }
+      const rows = data ?? [];
+      setMatricula({ key: selKey, existe: rows.length > 0, concluida: rows.some((e) => matriculaConcluida(e)) });
+    })();
+    return () => { ativo = false; };
+  }, [selKey]);
   const [loading, setLoading] = useState(true);
   const [cfg, setCfg] = useState<Settings | null>(null);
   const [verso, setVerso] = useState<Row | null>(null);
@@ -95,6 +119,23 @@ const Inner = () => {
 
   const save = async () => {
     if (!form.user_id || !form.course_id) return toast.error("Aluno e curso são obrigatórios");
+    if (emitindo) return;
+    setEmitindo(true);
+    try {
+      // Confere de novo no banco, no momento da emissão.
+      const [{ data: mats, error: me }, { data: jaTem, error: de }] = await Promise.all([
+        supabase.from("enrollments").select("status,progress,completed_at").eq("user_id", form.user_id).eq("course_id", form.course_id),
+        supabase.from("certificates").select("id,numero").eq("user_id", form.user_id).eq("course_id", form.course_id).neq("status", "cancelado").limit(1),
+      ]);
+      if (me || de) return toast.error("Não foi possível verificar a matrícula e os certificados. Tente novamente.");
+      if ((jaTem ?? []).length > 0) {
+        return toast.error(`Emissão bloqueada: este aluno já tem um certificado ativo deste curso (${(jaTem as any[])[0].numero}). Cancele o anterior antes de emitir outro.`);
+      }
+      const concluida = (mats ?? []).some((e) => matriculaConcluida(e));
+      const observacoes = observacoesDaEmissao(concluida, justificativa, form.observacoes);
+      if (observacoes === undefined) {
+        return toast.error("A matrícula não está concluída. Preencha a Justificativa da emissão.");
+      }
     const prof = students.find((s) => s.user_id === form.user_id);
     const curso = courses.find((c) => c.id === form.course_id);
     const ficha = fichas.get(form.user_id);
@@ -105,7 +146,7 @@ const Inner = () => {
       carga_horaria: form.carga_horaria || null,
       carga_horaria_horas: Number.isFinite(ch) ? ch : null,
       nota_final: form.nota_final ? Number(form.nota_final) : null,
-      observacoes: form.observacoes || null,
+      observacoes,
       emitido_por: user?.id ?? null,
       codigo_validacao: crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase(),
       snapshot: {
@@ -120,8 +161,9 @@ const Inner = () => {
       await salvarConteudoCurso(form.course_id, form.conteudo_programatico);
     }
     toast.success("Certificado emitido");
-    setOpen(false); setForm({ ...emptyForm, numero: genNumber() });
+    setOpen(false); setForm({ ...emptyForm, numero: genNumber() }); setJustificativa("");
     load();
+    } finally { setEmitindo(false); }
   };
 
   const abrirVerso = (c: Row) => {
@@ -397,7 +439,21 @@ const Inner = () => {
                 <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={form.salvar_padrao} onChange={(e) => setForm({ ...form, salvar_padrao: e.target.checked })} /> Salvar como padrão deste curso</label>
               </>}
             </div>
-            <Button variant="hero" className="w-full" onClick={save}>Emitir</Button>
+            {duplicado && (
+              <p role="alert" className="text-sm rounded-md border border-destructive/40 bg-destructive/10 text-destructive p-3">
+                Este aluno já tem um certificado ativo deste curso. Cancele o anterior antes de emitir outro.
+              </p>
+            )}
+            {!duplicado && precisaJustificar && (
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+                <p className="text-sm">
+                  {matriculaAtual?.existe ? "A matrícula deste aluno neste curso ainda não está concluída." : "Este aluno não tem matrícula neste curso."} Para emitir mesmo assim, informe o motivo.
+                </p>
+                <Label htmlFor="cert-justificativa">Justificativa da emissão *</Label>
+                <Textarea id="cert-justificativa" rows={3} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
+              </div>
+            )}
+            <Button variant="hero" className="w-full" onClick={save} disabled={!podeEmitir}>{emitindo ? "Emitindo…" : "Emitir"}</Button>
           </div>
         </DialogContent>
       </Dialog>
