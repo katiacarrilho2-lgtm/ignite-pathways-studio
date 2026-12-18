@@ -1,4 +1,4 @@
-import { generateInitialStudentPassword } from "@/lib/studentAccess";
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ const Inner = () => {
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [refCode, setRefCode] = useState("");
 
-  const randomPassword = () => generateInitialStudentPassword();
+  const randomPassword = () => INITIAL_STUDENT_PASSWORD;
 
   const load = async () => {
     const [{ data: enrs }, { data: profs }, { data: cs }] = await Promise.all([
@@ -58,7 +58,7 @@ const Inner = () => {
   useEffect(() => { load(); }, []);
 
   const openNew = () => {
-    setMode("new"); setFullName(""); setPassword(generateInitialStudentPassword());
+    setMode("new"); setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD);
     setCourseId(""); setExistingUserId(""); setCreatedInfo(null); setRefCode("");
     setOpen(true);
   };

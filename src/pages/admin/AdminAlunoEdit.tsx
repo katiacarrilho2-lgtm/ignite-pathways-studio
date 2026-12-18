@@ -1,4 +1,4 @@
-import { generateInitialStudentPassword } from "@/lib/studentAccess";
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { linksInfinitePay } from "@/lib/infinitepay";
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
@@ -937,7 +937,7 @@ const Inner = () => {
               </div>
               <div className="flex items-end gap-2">
                 <Button type="button" variant="outline" className="w-full" onClick={()=>{
-                  const pw = generateInitialStudentPassword();
+                  const pw = INITIAL_STUDENT_PASSWORD;
                   setResetPw(pw);
                 }}>Senha inicial</Button>
                 <Button type="button" variant="hero" className="w-full" onClick={resetPassword}><CheckCircle2 className="size-4" /> Salvar senha</Button>
@@ -1582,7 +1582,7 @@ const Inner = () => {
             <p className="text-sm text-muted-foreground">Defina uma nova senha para o aluno. Use esta mesma senha no envio por e-mail abaixo.</p>
             <div className="flex gap-2 max-w-md">
               <Input value={resetPw} onChange={e=>setResetPw(e.target.value)} onBlur={() => setResetPw(p => p.trim())} placeholder="Nova senha" />
-              <Button variant="outline" onClick={() => setResetPw(generateInitialStudentPassword())}>Senha inicial</Button>
+              <Button variant="outline" onClick={() => setResetPw(INITIAL_STUDENT_PASSWORD)}>Senha inicial</Button>
             </div>
             <Button onClick={resetPassword} variant="hero"><CheckCircle2 className="size-4" /> Salvar nova senha</Button>
           </section>

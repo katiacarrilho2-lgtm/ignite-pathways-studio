@@ -1,4 +1,4 @@
-import { generateInitialStudentPassword } from "@/lib/studentAccess";
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,7 +45,7 @@ const Inner = () => {
   const [accessPw, setAccessPw] = useState("");
   const [accessBusy, setAccessBusy] = useState(false);
 
-  const rnd = () => generateInitialStudentPassword();
+  const rnd = () => INITIAL_STUDENT_PASSWORD;
 
   const load = async () => {
     const [{ data: profs }, { data: sp }, { data: enrs }, { data: cs }] = await Promise.all([
@@ -76,7 +76,7 @@ const Inner = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const openNew = () => { setFullName(""); setPassword(generateInitialStudentPassword()); setCourseId(""); setCreated(null); setOpen(true); };
+  const openNew = () => { setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD); setCourseId(""); setCreated(null); setOpen(true); };
 
   const create = async () => {
     if (!fullName.trim()) return toast.error("Informe o nome");
@@ -122,7 +122,7 @@ const Inner = () => {
 
   const openAccess = (r: Row) => {
     setAccessRow(r);
-    setAccessPw(generateInitialStudentPassword());
+    setAccessPw(INITIAL_STUDENT_PASSWORD);
     setAccessOpen(true);
   };
 
@@ -284,7 +284,7 @@ const Inner = () => {
                 <Label>Senha (será redefinida ao copiar)</Label>
                 <div className="flex gap-2">
                   <Input value={accessPw} onChange={e=>setAccessPw(e.target.value)} />
-                  <Button type="button" variant="outline" onClick={()=>setAccessPw(generateInitialStudentPassword())}>Gerar</Button>
+                  <Button type="button" variant="outline" onClick={()=>setAccessPw(INITIAL_STUDENT_PASSWORD)}>Gerar</Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Ao clicar em "Salvar e copiar", a senha do aluno será redefinida e o texto pronto (login, senha e link) será copiado para você enviar.

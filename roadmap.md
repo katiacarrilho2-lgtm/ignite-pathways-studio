@@ -118,5 +118,5 @@
 ## Primeiro acesso dos alunos
 - [x] Senha institucional preenchida nos cadastros/matrículas e redefinição explícita; troca obrigatória no portal, com confirmação da senha atual e indicador controlado pelo servidor.
 - [x] Nove testes aprovados; fluxo de troca/recusa/retorno ao portal e acesso seguinte conferidos com respostas simuladas no navegador; login mobile e compilação aprovados. Funções implantadas.
-- [x] Senha provisória passou a ser numérica de 8 dígitos gerada por aluno (123456 e 6 dígitos são recusados pela proteção de senhas vazadas, confirmado no backend real); backend gera outra se a provisória for recusada e devolve a senha gravada para as telas de aluno, matrícula e pré-matrícula.
+- [x] Senha provisória passou a ser uma única senha numérica de 8 dígitos igual para todos os alunos (20261218, testada e aceita pelo backend real); as telas de aluno, matrícula e pré-matrícula preenchem esse valor, e o backend ainda gera outra numérica se ela for recusada e devolve a senha gravada.
 - [ ] Publicação do site e redefinição explícita de 048 pelo administrador; criação de aluno e troca com conta real não verificados. Funções respondem 401 correto sem login; usuários descartáveis da sonda removidos (0 restantes) e função de sonda excluída.

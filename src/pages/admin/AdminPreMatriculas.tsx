@@ -1,4 +1,4 @@
-import { generateInitialStudentPassword } from "@/lib/studentAccess";
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +123,7 @@ const Inner = () => {
   const [matSaving, setMatSaving] = useState(false);
   const [matResult, setMatResult] = useState<{ username: string; password: string; name: string } | null>(null);
   const [affiliateSellers, setAffiliateSellers] = useState<{ id: string; user_id: string; label: string }[]>([]);
-  const randomPassword = () => generateInitialStudentPassword();
+  const randomPassword = () => INITIAL_STUDENT_PASSWORD;
 
   // Contrato
   const [contractOpen, setContractOpen] = useState(false);
@@ -333,7 +333,7 @@ const Inner = () => {
       return;
     }
     setMatApp(a);
-    setMatPassword(generateInitialStudentPassword());
+    setMatPassword(INITIAL_STUDENT_PASSWORD);
     setMatResult(null);
     setMatOpen(true);
   };

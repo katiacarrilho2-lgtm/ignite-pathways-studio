@@ -1,6 +1,9 @@
-// Senha provisória de 8 números para o primeiro acesso do aluno.
+// Senha provisória de 8 números para o primeiro acesso do aluno: a mesma para todos.
 // A proteção contra senhas vazadas rejeita praticamente toda senha de 6 números;
-// com 8 números ela é aceita, e o chamador gera outra quando uma é recusada.
+// este valor foi testado no backend e é aceito. Se um dia for recusado, o chamador
+// gera outra senha numérica e devolve a senha realmente gravada.
+export const INITIAL_STUDENT_PASSWORD = "20261218";
+
 export function generateNumericPassword(length = 8): string {
   const size = Math.max(8, Math.min(32, Math.floor(length)));
   const values = new Uint32Array(size);
@@ -16,5 +19,5 @@ export function isWeakPasswordError(message: string): boolean {
 // Só vale tentar outra senha quando a recusada era a provisória numérica automática:
 // uma senha digitada manualmente pelo operador deve continuar mostrando o erro.
 export function canReplaceWithNumericPassword(password: string): boolean {
-  return /^\d{8}$/.test(password);
+  return password === INITIAL_STUDENT_PASSWORD || /^\d{8}$/.test(password);
 }

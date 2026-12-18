@@ -1,11 +1,8 @@
-// Senha provisória do primeiro acesso: 8 números, fáceis de digitar no celular.
-// Senhas de 6 números são recusadas pela proteção contra senhas vazadas; quando uma
-// provisória é recusada, o backend gera outra e devolve a senha realmente gravada.
-export function generateInitialStudentPassword(): string {
-  const values = new Uint32Array(8);
-  crypto.getRandomValues(values);
-  return Array.from(values, (n, i) => String(i === 0 ? 1 + (n % 9) : n % 10)).join("");
-}
+// Senha provisória do primeiro acesso: a mesma para todos os alunos, 8 números.
+// Senhas de 6 números (como 123456) são recusadas pela proteção contra senhas
+// vazadas; este valor foi testado no backend e é aceito. O aluno é obrigado a
+// criar uma senha pessoal no primeiro acesso.
+export const INITIAL_STUDENT_PASSWORD = "20261218";
 
 export function mustChangeStudentPassword(user: { app_metadata?: Record<string, unknown> } | null) {
   return user?.app_metadata?.must_change_password === true;
