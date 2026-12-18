@@ -288,6 +288,13 @@
       "when": 1796810799976,
       "tag": "0040_installments_infinitepay",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797604648294,
+      "tag": "0041_partners_public_read_only_active",
+      "breakpoints": true
     }
   ]
 }
