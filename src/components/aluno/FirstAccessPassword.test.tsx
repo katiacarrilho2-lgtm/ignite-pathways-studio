@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ invoke: vi.fn(), refresh: vi.fn(), error: vi.f
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: mocks.invoke }, auth: { refreshSession: mocks.refresh } } }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error, success: mocks.success } }));
 const fill = (confirmation = "Nova!Pessoal#2026") => {
-  fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Multplick@123" } });
+  fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "48291637" } });
   fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "Nova!Pessoal#2026" } });
   fireEvent.change(screen.getByLabelText("Confirme a nova senha"), { target: { value: confirmation } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar senha e continuar" }));
@@ -39,7 +39,7 @@ describe("troca obrigatória", () => {
     render(<FirstAccessPassword onComplete={done} onSignOut={vi.fn()} />);
     fill();
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
-    expect(mocks.invoke).toHaveBeenCalledWith("student-first-access", { body: { current_password: "Multplick@123", password: "Nova!Pessoal#2026" } });
+    expect(mocks.invoke).toHaveBeenCalledWith("student-first-access", { body: { current_password: "48291637", password: "Nova!Pessoal#2026" } });
     expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 });

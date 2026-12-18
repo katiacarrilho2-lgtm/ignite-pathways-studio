@@ -1,4 +1,4 @@
-import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
+import { generateInitialStudentPassword } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,7 +45,7 @@ const Inner = () => {
   const [accessPw, setAccessPw] = useState("");
   const [accessBusy, setAccessBusy] = useState(false);
 
-  const rnd = () => Math.random().toString(36).slice(-6);
+  const rnd = () => generateInitialStudentPassword();
 
   const load = async () => {
     const [{ data: profs }, { data: sp }, { data: enrs }, { data: cs }] = await Promise.all([
@@ -76,7 +76,7 @@ const Inner = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const openNew = () => { setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD); setCourseId(""); setCreated(null); setOpen(true); };
+  const openNew = () => { setFullName(""); setPassword(generateInitialStudentPassword()); setCourseId(""); setCreated(null); setOpen(true); };
 
   const create = async () => {
     if (!fullName.trim()) return toast.error("Informe o nome");
@@ -99,7 +99,7 @@ const Inner = () => {
         const { error } = await supabase.from("enrollments").insert(withAccount({ user_id: out.user_id, course_id: courseId }, activeAccountId));
         if (error) toast.error(`Aluno criado, mas matrícula falhou: ${error.message}`);
       }
-      setCreated({ username: out.username, password, name: fullName });
+      setCreated({ username: out.username, password: out.password ?? password, name: fullName });
       load();
     } finally { setSaving(false); }
   };
@@ -122,7 +122,7 @@ const Inner = () => {
 
   const openAccess = (r: Row) => {
     setAccessRow(r);
-    setAccessPw(INITIAL_STUDENT_PASSWORD);
+    setAccessPw(generateInitialStudentPassword());
     setAccessOpen(true);
   };
 
@@ -147,7 +147,9 @@ const Inner = () => {
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) return toast.error(out.error || "Erro ao redefinir a senha");
-      const txt = accessText(accessRow.username || "", pw, accessRow.display_name);
+      const actualPw = String(out.password ?? pw);
+      setAccessPw(actualPw);
+      const txt = accessText(accessRow.username || "", actualPw, accessRow.display_name);
       await navigator.clipboard.writeText(txt);
       toast.success("Acesso copiado! Cole no WhatsApp ou e-mail do aluno.");
     } catch (e: any) {
@@ -282,7 +284,7 @@ const Inner = () => {
                 <Label>Senha (será redefinida ao copiar)</Label>
                 <div className="flex gap-2">
                   <Input value={accessPw} onChange={e=>setAccessPw(e.target.value)} />
-                  <Button type="button" variant="outline" onClick={()=>setAccessPw(INITIAL_STUDENT_PASSWORD)}>Gerar</Button>
+                  <Button type="button" variant="outline" onClick={()=>setAccessPw(generateInitialStudentPassword())}>Gerar</Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Ao clicar em "Salvar e copiar", a senha do aluno será redefinida e o texto pronto (login, senha e link) será copiado para você enviar.

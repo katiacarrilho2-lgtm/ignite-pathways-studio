@@ -19,7 +19,7 @@ Deno.serve(async req => {
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "Informe a senha atual e uma nova senha com pelo menos 8 caracteres." }, 400);
     const { current_password, password } = parsed.data;
-    if (password === current_password || password === "Multplick@123") return json({ error: "Escolha uma senha pessoal diferente da senha inicial." }, 400);
+    if (password === current_password) return json({ error: "Escolha uma senha pessoal diferente da senha inicial." }, 400);
     if (verified.user.app_metadata.must_change_password !== true) return json({ error: "A troca de primeiro acesso não está pendente." }, 409);
     // A troca passa pelo Auth do próprio aluno: mantém a verificação de senha atual e a proteção de senhas vazadas.
     const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {

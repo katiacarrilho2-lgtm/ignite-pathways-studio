@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { canReplaceWithNumericPassword, generateNumericPassword, isWeakPasswordError } from "../_shared/initialPassword.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,13 +41,25 @@ Deno.serve(async (req) => {
     const username = String(profile?.username ?? "").trim().toLowerCase();
     const loginEmail = username ? `${username}@multplick.local` : undefined;
 
-    const { error } = await admin.auth.admin.updateUserById(user_id, {
-      password: cleanPassword,
-      app_metadata: { ...target.user.app_metadata, must_change_password: (targetRoles ?? []).length === 0 },
-      ...(loginEmail ? { email: loginEmail, email_confirm: true, user_metadata: { username } } : {}),
-    });
-    if (error) return json({ error: error.message }, 400);
-    return json({ ok: true, username: username || null });
+    // Se a provisória numérica constar na lista de senhas vazadas, gera outra e tenta de novo.
+    let effectivePassword = cleanPassword;
+    let updateError: string | null = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { error } = await admin.auth.admin.updateUserById(user_id, {
+        password: effectivePassword,
+        app_metadata: { ...target.user.app_metadata, must_change_password: (targetRoles ?? []).length === 0 },
+        ...(loginEmail ? { email: loginEmail, email_confirm: true, user_metadata: { username } } : {}),
+      });
+      if (!error) { updateError = null; break; }
+      updateError = error.message;
+      if (isWeakPasswordError(error.message) && canReplaceWithNumericPassword(effectivePassword)) {
+        effectivePassword = generateNumericPassword();
+        continue;
+      }
+      break;
+    }
+    if (updateError) return json({ error: updateError }, 400);
+    return json({ ok: true, username: username || null, password: effectivePassword });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }

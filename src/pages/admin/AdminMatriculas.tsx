@@ -1,4 +1,4 @@
-import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
+import { generateInitialStudentPassword } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ const Inner = () => {
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [refCode, setRefCode] = useState("");
 
-  const randomPassword = () => Math.random().toString(36).slice(-6);
+  const randomPassword = () => generateInitialStudentPassword();
 
   const load = async () => {
     const [{ data: enrs }, { data: profs }, { data: cs }] = await Promise.all([
@@ -58,7 +58,7 @@ const Inner = () => {
   useEffect(() => { load(); }, []);
 
   const openNew = () => {
-    setMode("new"); setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD);
+    setMode("new"); setFullName(""); setPassword(generateInitialStudentPassword());
     setCourseId(""); setExistingUserId(""); setCreatedInfo(null); setRefCode("");
     setOpen(true);
   };
@@ -95,7 +95,7 @@ const Inner = () => {
         const out = await res.json();
         if (!res.ok) { setSaving(false); return toast.error(out.error || "Erro ao criar aluno"); }
         userId = out.user_id;
-        info = { username: out.username, password, name: fullName };
+        info = { username: out.username, password: out.password ?? password, name: fullName };
       }
 
       if (!userId) { setSaving(false); return toast.error("Selecione um aluno"); }

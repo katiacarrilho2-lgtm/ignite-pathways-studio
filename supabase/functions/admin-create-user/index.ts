@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { canReplaceWithNumericPassword, generateNumericPassword, isWeakPasswordError } from "../_shared/initialPassword.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +30,7 @@ Deno.serve(async (req) => {
     } = body as Record<string, any>;
 
     if (!password || password.length < 4) return json({ error: "Senha inválida" }, 400);
+    let effectivePassword = String(password);
 
     // Bootstrap mode: if no super_admin exists yet, allow open creation
     const { count: superAdminCount } = await admin
@@ -127,7 +129,7 @@ Deno.serve(async (req) => {
       const loginEmail = `${username.toLowerCase()}@multplick.local`;
       const result = await admin.auth.admin.createUser({
         email: loginEmail,
-        password,
+        password: effectivePassword,
         email_confirm: true,
         user_metadata: { full_name: full_name ?? `Usuário ${username}`, username },
         app_metadata: { must_change_password: !isBootstrap && !role },
@@ -139,6 +141,11 @@ Deno.serve(async (req) => {
       }
 
       lastError = result.error.message;
+      // Se a provisória numérica constar na lista de senhas vazadas, gera outra e tenta de novo.
+      if (isWeakPasswordError(lastError) && canReplaceWithNumericPassword(effectivePassword)) {
+        effectivePassword = generateNumericPassword();
+        continue;
+      }
       const alreadyExists = lastError.toLowerCase().includes("already") || lastError.toLowerCase().includes("registered");
       if (requestedUsername || !alreadyExists) return json({ error: lastError }, 400);
       seq = String(Number(seq || 0) + 1);
@@ -191,7 +198,7 @@ Deno.serve(async (req) => {
       foto_url: avatar_url || null,
     }, { onConflict: "user_id" });
 
-    return json({ username, user_id: created.user.id, bootstrap: isBootstrap, account_id: targetAccountId });
+    return json({ username, user_id: created.user.id, bootstrap: isBootstrap, account_id: targetAccountId, password: effectivePassword });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }

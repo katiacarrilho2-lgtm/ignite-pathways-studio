@@ -1,4 +1,4 @@
-import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
+import { generateInitialStudentPassword } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +123,7 @@ const Inner = () => {
   const [matSaving, setMatSaving] = useState(false);
   const [matResult, setMatResult] = useState<{ username: string; password: string; name: string } | null>(null);
   const [affiliateSellers, setAffiliateSellers] = useState<{ id: string; user_id: string; label: string }[]>([]);
-  const randomPassword = () => Math.random().toString(36).slice(-6);
+  const randomPassword = () => generateInitialStudentPassword();
 
   // Contrato
   const [contractOpen, setContractOpen] = useState(false);
@@ -333,7 +333,7 @@ const Inner = () => {
       return;
     }
     setMatApp(a);
-    setMatPassword(INITIAL_STUDENT_PASSWORD);
+    setMatPassword(generateInitialStudentPassword());
     setMatResult(null);
     setMatOpen(true);
   };
@@ -426,7 +426,7 @@ const Inner = () => {
         .update({ status: "matriculado" })
         .eq("id", matApp.id);
 
-      setMatResult({ username: out.username, password: matPassword, name: matApp.full_name });
+      setMatResult({ username: out.username, password: out.password ?? matPassword, name: matApp.full_name });
       toast.success("Aluno matriculado! Já aparece em Matrículas.");
       load();
       const newUserId = out.user_id;
