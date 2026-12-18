@@ -114,3 +114,8 @@
 - [ ] Informar InfiniteTag da InfinitePay no painel (Loja › Pagamentos) e fazer 1 compra real de valor mínimo — depende do usuário
 - [ ] Cadastrar produtos/preços/imagens — depende do usuário
 - [x] PDF da lista de chamada
+
+## Primeiro acesso dos alunos
+- [x] Senha institucional preenchida nos cadastros/matrículas e redefinição explícita; troca obrigatória no portal, com confirmação da senha atual e indicador controlado pelo servidor.
+- [x] Nove testes aprovados; fluxo de troca/recusa/retorno ao portal e acesso seguinte conferidos com respostas simuladas no navegador; login mobile e compilação aprovados. Funções implantadas.
+- [ ] Publicação do site e redefinição explícita de 048 pelo administrador; login e troca com conta real não verificados. Chamada direta à função bloqueada pelo ambiente (403), sem exercitar o handler.

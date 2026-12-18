@@ -1,3 +1,4 @@
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { linksInfinitePay } from "@/lib/infinitepay";
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
@@ -936,20 +937,20 @@ const Inner = () => {
               </div>
               <div className="flex items-end gap-2">
                 <Button type="button" variant="outline" className="w-full" onClick={()=>{
-                  const pw = Math.random().toString(36).slice(-8);
+                  const pw = INITIAL_STUDENT_PASSWORD;
                   setResetPw(pw);
-                }}>Gerar</Button>
+                }}>Senha inicial</Button>
                 <Button type="button" variant="hero" className="w-full" onClick={resetPassword}><CheckCircle2 className="size-4" /> Salvar senha</Button>
               </div>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
               <Button type="button" variant="outline" size="sm" disabled={!profile.username || !resetPw.trim()} onClick={()=>{
-                const txt = `Login: ${profile.username}\nSenha: ${resetPw.trim()}\nAcesse: ${window.location.origin}/aluno/login`;
+                const txt = `Login: ${profile.username}\nSenha: ${resetPw.trim()}\nAcesse: ${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
                 navigator.clipboard.writeText(txt); toast.success("Credenciais copiadas!");
               }}><Copy className="size-4" /> Copiar login e senha</Button>
               <Button type="button" variant="outline" size="sm" disabled={!profile.username || !resetPw.trim() || !sp.phone1} onClick={()=>{
                 const phone = String(sp.phone1 || "").replace(/\D/g, "");
-                const msg = `Olá ${sp.full_name || ""}! Seu acesso à área do aluno Multplick:\n\nLogin: ${profile.username}\nSenha: ${resetPw.trim()}\n\nAcesse: ${window.location.origin}/aluno/login`;
+                const msg = `Olá ${sp.full_name || ""}! Seu acesso à área do aluno Multplick:\n\nLogin: ${profile.username}\nSenha: ${resetPw.trim()}\n\nAcesse: ${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
                 window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
               }}><MessageCircle className="size-4" /> Enviar por WhatsApp</Button>
               <Button type="button" variant="outline" size="sm" disabled={!sp.contact_email || !resetPw.trim() || sendingLogin} onClick={sendLoginEmail}>
@@ -1581,7 +1582,7 @@ const Inner = () => {
             <p className="text-sm text-muted-foreground">Defina uma nova senha para o aluno. Use esta mesma senha no envio por e-mail abaixo.</p>
             <div className="flex gap-2 max-w-md">
               <Input value={resetPw} onChange={e=>setResetPw(e.target.value)} onBlur={() => setResetPw(p => p.trim())} placeholder="Nova senha" />
-              <Button variant="outline" onClick={() => setResetPw(Math.random().toString(36).slice(-6))}>Gerar</Button>
+              <Button variant="outline" onClick={() => setResetPw(INITIAL_STUDENT_PASSWORD)}>Senha inicial</Button>
             </div>
             <Button onClick={resetPassword} variant="hero"><CheckCircle2 className="size-4" /> Salvar nova senha</Button>
           </section>

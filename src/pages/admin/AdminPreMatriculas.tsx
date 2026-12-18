@@ -1,3 +1,4 @@
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -332,7 +333,7 @@ const Inner = () => {
       return;
     }
     setMatApp(a);
-    setMatPassword(randomPassword());
+    setMatPassword(INITIAL_STUDENT_PASSWORD);
     setMatResult(null);
     setMatOpen(true);
   };
@@ -440,7 +441,7 @@ const Inner = () => {
 
   const copyAccess = () => {
     if (!matResult) return;
-    const txt = `Acesso Multplick — ${matResult.name}\nUsuário: ${matResult.username}\nSenha: ${matResult.password}\nÁrea do aluno: ${window.location.origin}/aluno/login`;
+    const txt = `Acesso Multplick — ${matResult.name}\nUsuário: ${matResult.username}\nSenha: ${matResult.password}\nÁrea do aluno: ${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
     navigator.clipboard.writeText(txt);
     toast.success("Dados copiados!");
   };

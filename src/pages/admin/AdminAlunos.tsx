@@ -1,3 +1,4 @@
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,7 +76,7 @@ const Inner = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const openNew = () => { setFullName(""); setPassword(rnd()); setCourseId(""); setCreated(null); setOpen(true); };
+  const openNew = () => { setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD); setCourseId(""); setCreated(null); setOpen(true); };
 
   const create = async () => {
     if (!fullName.trim()) return toast.error("Informe o nome");
@@ -105,7 +106,7 @@ const Inner = () => {
 
   const copy = () => {
     if (!created) return;
-    const txt = `Acesso Multplick — ${created.name}\nUsuário: ${created.username}\nSenha: ${created.password}\n${window.location.origin}/aluno/login`;
+    const txt = `Acesso Multplick — ${created.name}\nUsuário: ${created.username}\nSenha: ${created.password}\n${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
     navigator.clipboard.writeText(txt); toast.success("Copiado!");
   };
 
@@ -121,12 +122,12 @@ const Inner = () => {
 
   const openAccess = (r: Row) => {
     setAccessRow(r);
-    setAccessPw(rnd());
+    setAccessPw(INITIAL_STUDENT_PASSWORD);
     setAccessOpen(true);
   };
 
   const accessText = (username: string, pass: string, name?: string | null) =>
-    `Olá${name ? ` ${name}` : ""}! Seu acesso à Área do Aluno Multplick:\n\nLogin: ${username}\nSenha: ${pass}\n\nAcesse: ${window.location.origin}/aluno/login`;
+    `Olá${name ? ` ${name}` : ""}! Seu acesso à Área do Aluno Multplick:\n\nLogin: ${username}\nSenha: ${pass}\n\nAcesse: ${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
 
   const saveAndCopyAccess = async () => {
     if (!accessRow) return;
@@ -281,7 +282,7 @@ const Inner = () => {
                 <Label>Senha (será redefinida ao copiar)</Label>
                 <div className="flex gap-2">
                   <Input value={accessPw} onChange={e=>setAccessPw(e.target.value)} />
-                  <Button type="button" variant="outline" onClick={()=>setAccessPw(rnd())}>Gerar</Button>
+                  <Button type="button" variant="outline" onClick={()=>setAccessPw(INITIAL_STUDENT_PASSWORD)}>Gerar</Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Ao clicar em "Salvar e copiar", a senha do aluno será redefinida e o texto pronto (login, senha e link) será copiado para você enviar.

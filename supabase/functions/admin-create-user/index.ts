@@ -130,6 +130,7 @@ Deno.serve(async (req) => {
         password,
         email_confirm: true,
         user_metadata: { full_name: full_name ?? `Usuário ${username}`, username },
+        app_metadata: { must_change_password: !isBootstrap && !role },
       });
 
       if (!result.error) {

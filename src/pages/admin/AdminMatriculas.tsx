@@ -1,3 +1,4 @@
+import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ const Inner = () => {
   useEffect(() => { load(); }, []);
 
   const openNew = () => {
-    setMode("new"); setFullName(""); setPassword(randomPassword());
+    setMode("new"); setFullName(""); setPassword(INITIAL_STUDENT_PASSWORD);
     setCourseId(""); setExistingUserId(""); setCreatedInfo(null); setRefCode("");
     setOpen(true);
   };
@@ -146,7 +147,7 @@ const Inner = () => {
 
   const copyAccess = () => {
     if (!createdInfo) return;
-    const txt = `Acesso Multplick — ${createdInfo.name}\nUsuário: ${createdInfo.username}\nSenha: ${createdInfo.password}\nÁrea do aluno: ${window.location.origin}/aluno/login`;
+    const txt = `Acesso Multplick — ${createdInfo.name}\nUsuário: ${createdInfo.username}\nSenha: ${createdInfo.password}\nÁrea do aluno: ${window.location.origin}/aluno/login\nNo primeiro acesso, crie sua senha pessoal para continuar.`;
     navigator.clipboard.writeText(txt);
     toast.success("Dados copiados!");
   };

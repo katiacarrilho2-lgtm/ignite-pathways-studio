@@ -7,6 +7,9 @@ import { useEffect, useState } from "react";
 import logo from "@/assets/multplick-logo.png";
 import { isImpersonating, stopImpersonation } from "@/lib/impersonate";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { FirstAccessPassword } from "./FirstAccessPassword";
+import { mustChangeStudentPassword } from "@/lib/studentAccess";
 
 const items = [
   { to: "/aluno", label: "Meus Cursos", icon: BookOpen, end: true },
@@ -25,10 +28,21 @@ export const AlunoLayout = () => {
   const { user, loading, signOut } = useAuth();
   const { pathname } = useLocation();
   const nav = useNavigate();
+  const [passwordCheck, setPasswordCheck] = useState<{ userId: string; pending: boolean; failed?: boolean } | null>(null);
+  const [passwordCheckRetry, setPasswordCheckRetry] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [impersonating, setImpersonating] = useState(false);
   useEffect(() => { setImpersonating(isImpersonating()); }, [user?.id]);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!user) { setPasswordCheck(null); return; }
+    setPasswordCheck(null);
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!cancelled) setPasswordCheck({ userId: user.id, pending: mustChangeStudentPassword(data.user), failed: !!error || !data.user });
+    }).catch(() => { if (!cancelled) setPasswordCheck({ userId: user.id, pending: true, failed: true }); });
+    return () => { cancelled = true; };
+  }, [user?.id, passwordCheckRetry]);
   if (loading) return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
   if (!user) return <Navigate to="/aluno/login" state={{ from: pathname }} replace />;
 
@@ -37,6 +51,10 @@ export const AlunoLayout = () => {
     setImpersonating(false);
     nav("/admin/alunos");
   };
+
+  if (!passwordCheck || passwordCheck.userId !== user.id) return <div className="min-h-screen grid place-items-center text-muted-foreground">Verificando acesso…</div>;
+  if (passwordCheck.failed) return <div className="min-h-screen grid place-items-center"><div className="space-y-3 text-center"><p>Não foi possível verificar seu acesso.</p><Button onClick={() => setPasswordCheckRetry(n => n + 1)}>Tentar novamente</Button><Button variant="ghost" onClick={signOut}>Sair</Button>{impersonating && <Button variant="outline" onClick={returnToAdmin}>Voltar ao admin</Button>}</div></div>;
+  if (passwordCheck.pending) return <FirstAccessPassword onSignOut={signOut} onComplete={() => setPasswordCheckRetry(n => n + 1)} onReturnToAdmin={impersonating ? returnToAdmin : undefined} />;
 
   const SidebarBody = (
     <>

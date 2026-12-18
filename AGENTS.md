@@ -22,3 +22,5 @@
 
 - Internal training courses (`courses.is_treinamento`) open in the real `CursoPlayer` via `/admin/treinamentos/curso/:enrollmentId`; quizzes are graded server-side by `treinamento_responder_quiz` (attempts in `training_quiz_attempts`, sequential gating, per-lesson `passing_score`) so staff progress cannot be faked; other courses keep client grading.
 - Student installment payments via InfinitePay use `installment-infinitepay` (link per installment, order_nsu = installment id, reused while amount unchanged) and `installment-infinitepay-webhook`, which confirms with InfinitePay `payment_check` and the amount before marking paid — never trust the webhook body.
+
+- First student access uses server-controlled auth app_metadata.must_change_password, verified with getUser before rendering the student outlet; only the self-service password function clears it after Auth accepts the new password, preserving leaked-password protection.
