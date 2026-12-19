@@ -10,10 +10,8 @@ import {
 import {
   ShieldCheck, GraduationCap, Clock, Award, FileCheck, MessageCircle,
   BookOpen, Users, Landmark, ScrollText, Building2, Wifi, Sparkles,
-  Briefcase, School, BadgeCheck, CheckCircle2, Scale, MapPin, Copy, Timer, Tag,
+  Briefcase, School, BadgeCheck, CheckCircle2, Scale, MapPin, Tag,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import certFrente from "@/assets/eja-certificado-frente.jpeg.asset.json";
 import certHistorico from "@/assets/eja-certificado-historico.jpeg.asset.json";
 
@@ -92,39 +90,8 @@ const Eja = () => {
   const { value: site } = useSiteSection<PageSettings>(PAGE_SECTIONS.eja, EJA_DEFAULTS);
   const waMsg = "Olá! Tenho interesse no EJA (Ensino Fundamental / Médio) da Multplick. Pode me ajudar?";
 
-  // Cupom promocional válido apenas no dia — expira à meia-noite
-  const today = new Date();
-  const yyyymmdd = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
-  const promoCode = `BLACKEJA499-${yyyymmdd}`;
   const finalMsg = "Olá! Li todas as informações da página e QUERO FAZER O MEU EJA na Multplick! Podemos negociar minha matrícula?";
-  const promoMsg = `Olá! Quero aproveitar o ESQUENTA BLACK FRIDAY do EJA por R$ 499,90.\n\nMeu código de desconto: ${promoCode}\n(válido somente hoje)`;
-
-  const [copied, setCopied] = useState(false);
-  const copyPromo = async () => {
-    try {
-      await navigator.clipboard.writeText(promoCode);
-      setCopied(true);
-      toast.success("Código copiado! Envie no WhatsApp para garantir o desconto.");
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error("Não foi possível copiar. Selecione o código manualmente.");
-    }
-  };
-
-  // Contagem regressiva até meia-noite
-  const endOfDay = useMemo(() => {
-    const d = new Date();
-    d.setHours(23, 59, 59, 999);
-    return d.getTime();
-  }, []);
-  const [remaining, setRemaining] = useState(endOfDay - Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setRemaining(endOfDay - Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [endOfDay]);
-  const hh = String(Math.max(0, Math.floor(remaining / 3600000))).padStart(2, "0");
-  const mm = String(Math.max(0, Math.floor((remaining % 3600000) / 60000))).padStart(2, "0");
-  const ss = String(Math.max(0, Math.floor((remaining % 60000) / 1000))).padStart(2, "0");
+  const promoMsg = "Olá! Quero aproveitar a Oferta de Natal do EJA 100% EAD com 30% DE DESCONTO, a partir de R$ 399,90, só até 25 de dezembro.";
 
   return (
     <>
@@ -173,7 +140,7 @@ const Eja = () => {
         </div>
       </section>
 
-      {/* Esquenta Black Friday — código copiável + contagem regressiva */}
+      {/* Oferta de Natal */}
       <section className="container mb-12">
         <div className="relative rounded-2xl p-6 md:p-10 shadow-elegant overflow-hidden"
           style={{ background: "linear-gradient(135deg, #050505 0%, #1a1a1a 55%, #0b0b0b 100%)", border: `2px solid ${GOLD}` }}>
@@ -184,45 +151,23 @@ const Eja = () => {
             <div className="text-white">
               <div className="inline-flex items-center gap-2 text-[11px] md:text-xs font-black uppercase tracking-[0.25em] px-3 py-1.5 rounded-full mb-4 animate-pulse"
                 style={{ backgroundColor: "#E11D2E", color: "#fff" }}>
-                <Tag className="size-3.5" /> 🔥 Esquenta Black Friday
+                <Tag className="size-3.5" /> Oferta de Natal
               </div>
               <h2 className="text-3xl md:text-5xl font-black leading-[1.05] uppercase">
-                Black <span style={{ color: GOLD }}>Friday</span> EJA
+                EJA 100% EAD com <span style={{ color: GOLD }}>30% DE DESCONTO</span>
               </h2>
               <div className="mt-4 flex items-end gap-3 flex-wrap">
-                <span className="text-lg line-through opacity-60">R$ 799,00</span>
-                <span className="text-5xl md:text-6xl font-black tabular-nums" style={{ color: GOLD }}>R$ 499,90</span>
+                <span className="text-2xl md:text-4xl font-black tabular-nums" style={{ color: GOLD }}>a partir de R$ 399,90</span>
               </div>
-              <p className="text-sm opacity-85 mt-3">
-                Copie o <strong>cupom</strong> e cole para o atendente no WhatsApp. Ele confirma o desconto e
-                negocia a melhor forma de pagamento para você.
-              </p>
-              <div className="mt-4 flex items-center gap-2 text-sm font-bold" style={{ color: GOLD }}>
-                <Timer className="size-4 animate-pulse" />
-                Cupom de hoje expira em <span className="tabular-nums text-white">{hh}:{mm}:{ss}</span>
-              </div>
+              <p className="text-sm font-bold mt-3" style={{ color: GOLD }}>só até 25 de dezembro</p>
             </div>
             <div className="flex flex-col gap-3">
-              <button type="button" onClick={copyPromo}
-                className="relative rounded-xl px-5 py-5 text-left transition-smooth hover:scale-[1.01]"
-                style={{ background: "rgba(255,255,255,0.06)", border: `2px dashed ${GOLD}` }}>
-                <div className="text-[11px] uppercase tracking-widest font-bold" style={{ color: GOLD }}>Seu cupom Black Friday</div>
-                <div className="flex items-center justify-between gap-3 mt-1">
-                  <span className="text-lg md:text-2xl font-black tracking-wider text-white tabular-nums select-all break-all">{promoCode}</span>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-full"
-                    style={{ backgroundColor: GOLD, color: "#000" }}>
-                    <Copy className="size-3.5" /> {copied ? "Copiado!" : "Copiar"}
-                  </span>
-                </div>
-                <div className="text-[11px] text-white/60 mt-2">Clique para copiar e cole no WhatsApp do atendente.</div>
-              </button>
-              <Button asChild size="lg" className="w-full h-14 text-base font-black uppercase hover:opacity-95 shadow-elegant"
+              <Button asChild size="lg" className="w-full min-w-0 h-auto min-h-14 py-4 whitespace-normal text-sm md:text-base font-black uppercase hover:opacity-95 shadow-elegant"
                 style={{ backgroundColor: "#E11D2E", color: "#fff" }}>
-                <a href={waLink(promoMsg)} target="_blank" rel="noopener noreferrer" onClick={() => { void copyPromo(); }}>
-                  <MessageCircle className="size-5" /> Enviar cupom no WhatsApp
+                <a href={waLink(promoMsg)} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle className="size-5 shrink-0" /> Aproveitar oferta de Natal
                 </a>
               </Button>
-              <p className="text-[11px] text-white/60 text-center">* Condição da campanha Esquenta Black Friday, sujeita à confirmação do consultor.</p>
             </div>
           </div>
         </div>
