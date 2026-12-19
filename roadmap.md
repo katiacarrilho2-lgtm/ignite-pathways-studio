@@ -120,3 +120,8 @@
 - [x] Nove testes aprovados; fluxo de troca/recusa/retorno ao portal e acesso seguinte conferidos com respostas simuladas no navegador; login mobile e compilação aprovados. Funções implantadas.
 - [x] Senha provisória passou a ser uma única senha numérica de 8 dígitos igual para todos os alunos (20261218, testada e aceita pelo backend real); as telas de aluno, matrícula e pré-matrícula preenchem esse valor, e o backend ainda gera outra numérica se ela for recusada e devolve a senha gravada.
 - [ ] Publicação do site e redefinição explícita de 048 pelo administrador; criação de aluno e troca com conta real não verificados. Funções respondem 401 correto sem login; usuários descartáveis da sonda removidos (0 restantes) e função de sonda excluída.
+
+## Arte de Natal EJA e atalhos públicos
+- [x] Bloco de oferta de /eja substituído pela arte enviada, inteira e proporcional (máximo 640px), com link ao WhatsApp existente.
+- [x] EJA direto e menu Cursos com EJA, Técnico Regular, Técnico por Competência, Refrigeração, catálogo e Unicorp; demais páginas no menu Mais, Área do Aluno preservada. Cabeçalho duplicado de Refrigeração removido para não bloquear os cliques.
+- [x] Imagem e navegação exercitadas no navegador em 1280/1100/390px, sem transbordamento nem erros de execução; compilação aprovada. Não publicado.

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Navbar } from "@/components/site/Navbar";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CheckCircle2, CreditCard, MessageCircle, ShieldCheck, Snowflake, BadgeCheck, FileCheck2, Award, Clock, Wrench, Building2, Briefcase, GraduationCap, ArrowRight, Star, Gift } from "lucide-react";
@@ -77,7 +76,6 @@ export default function Refrigeracao() {
 
   return (
     <div style={{ background: SOFT }}>
-      <Navbar />
       <style>{`
         .refrigeracao-natal {
           --natal-deep: 215 87% 12%; --natal-blue: 212 86% 43%;

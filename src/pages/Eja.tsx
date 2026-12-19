@@ -10,10 +10,11 @@ import {
 import {
   ShieldCheck, GraduationCap, Clock, Award, FileCheck, MessageCircle,
   BookOpen, Users, Landmark, ScrollText, Building2, Wifi, Sparkles,
-  Briefcase, School, BadgeCheck, CheckCircle2, Scale, MapPin, Tag,
+  Briefcase, School, BadgeCheck, CheckCircle2, Scale, MapPin,
 } from "lucide-react";
 import certFrente from "@/assets/eja-certificado-frente.jpeg.asset.json";
 import certHistorico from "@/assets/eja-certificado-historico.jpeg.asset.json";
+import natalEja from "@/assets/eja-natal-2026.png.asset.json";
 
 const WHATSAPP = "5518996841902";
 const waLink = (m: string) =>
@@ -142,35 +143,13 @@ const Eja = () => {
 
       {/* Oferta de Natal */}
       <section className="container mb-12">
-        <div className="relative rounded-2xl p-6 md:p-10 shadow-elegant overflow-hidden"
-          style={{ background: "linear-gradient(135deg, #050505 0%, #1a1a1a 55%, #0b0b0b 100%)", border: `2px solid ${GOLD}` }}>
-          <div className="absolute -top-24 -right-24 size-72 rounded-full opacity-25 blur-2xl" style={{ backgroundColor: GOLD }} />
-          <div className="absolute -bottom-24 -left-24 size-72 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: "#E11D2E" }} />
-          <div className="absolute top-0 left-0 right-0 h-1.5" style={{ background: `linear-gradient(90deg, #E11D2E, ${GOLD}, #E11D2E)` }} />
-          <div className="relative grid lg:grid-cols-[1.1fr_1fr] gap-8 items-center">
-            <div className="text-white">
-              <div className="inline-flex items-center gap-2 text-[11px] md:text-xs font-black uppercase tracking-[0.25em] px-3 py-1.5 rounded-full mb-4 animate-pulse"
-                style={{ backgroundColor: "#E11D2E", color: "#fff" }}>
-                <Tag className="size-3.5" /> Oferta de Natal
-              </div>
-              <h2 className="text-3xl md:text-5xl font-black leading-[1.05] uppercase">
-                EJA 100% EAD com <span style={{ color: GOLD }}>30% DE DESCONTO</span>
-              </h2>
-              <div className="mt-4 flex items-end gap-3 flex-wrap">
-                <span className="text-2xl md:text-4xl font-black tabular-nums" style={{ color: GOLD }}>a partir de R$ 399,90</span>
-              </div>
-              <p className="text-sm font-bold mt-3" style={{ color: GOLD }}>só até 25 de dezembro</p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <Button asChild size="lg" className="w-full min-w-0 h-auto min-h-14 py-4 whitespace-normal text-sm md:text-base font-black uppercase hover:opacity-95 shadow-elegant"
-                style={{ backgroundColor: "#E11D2E", color: "#fff" }}>
-                <a href={waLink(promoMsg)} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="size-5 shrink-0" /> Aproveitar oferta de Natal
-                </a>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <a href={waLink(promoMsg)} target="_blank" rel="noopener noreferrer"
+          aria-label="Aproveitar oferta de Natal do EJA no WhatsApp"
+          className="block mx-auto w-full max-w-[640px] rounded-2xl overflow-hidden shadow-elegant transition-smooth hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-4">
+          <img src={natalEja.url} width={1254} height={1254}
+            alt="Multplick — Grande Campanha de Natal. EJA Ensino Fundamental e Médio, 100% EAD, 30% de desconto, a partir de R$ 399,90. Condições especiais até 25 de dezembro. Faça sua matrícula agora."
+            className="block w-full h-auto object-contain" />
+        </a>
       </section>
 
       {/* Diferenciais */}

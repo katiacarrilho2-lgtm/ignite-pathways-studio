@@ -1,12 +1,16 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Menu, X, GraduationCap } from "lucide-react";
+import { Menu, X, GraduationCap, ChevronDown } from "lucide-react";
 import defaultLogo from "@/assets/multplick-logo.png";
 import { useSiteIdentity } from "./SiteTheme";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 const links = [
   { to: "/", label: "Início" },
+  { to: "/eja", label: "EJA" },
   { to: "/refrigeracao", label: "❄️ Refrigeração" },
   { to: "/sobre", label: "Sobre" },
   { to: "/cursos", label: "Cursos" },
@@ -22,6 +26,11 @@ const links = [
   { to: "/blog", label: "Blog" },
   { to: "/contato", label: "Contato" },
 ];
+
+const coursePaths = ["/eja", "/curso-regular", "/curso-por-competencia", "/refrigeracao", "/cursos", "/unicorp"];
+const courseLinks = coursePaths.map((to) => links.find((link) => link.to === to)!);
+const mainLinks = links.filter((link) => ["/", "/eja", "/contato"].includes(link.to));
+const moreLinks = links.filter((link) => !coursePaths.includes(link.to) && !mainLinks.includes(link));
 
 export const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -54,14 +63,14 @@ export const Navbar = () => {
             className="h-14 md:h-16 w-auto transition-smooth drop-shadow-sm"
           />
         </Link>
-        <nav className="hidden xl:flex flex-1 min-w-0 flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4">
-          {links.map((l) => (
+        <nav aria-label="Navegação principal" className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-2 xl:gap-4 px-4">
+          {mainLinks.filter((link) => link.to !== "/contato").map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               end={l.to === "/"}
               className={({ isActive }) =>
-                `text-sm font-medium whitespace-nowrap transition-smooth hover:text-primary-glow ${
+                `px-2 py-2 text-sm font-medium whitespace-nowrap transition-smooth hover:text-primary-glow ${
                   isActive ? "text-primary" : scrolled ? "text-foreground" : "text-foreground"
                 }`
               }
@@ -69,6 +78,33 @@ export const Navbar = () => {
               {l.label}
             </NavLink>
           ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className={coursePaths.includes(pathname) ? "text-primary" : ""}>
+                Cursos <ChevronDown className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              {courseLinks.map((link) => (
+                <DropdownMenuItem key={link.to} asChild className="cursor-pointer py-3">
+                  <Link to={link.to}>{link.label}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">Mais <ChevronDown className="size-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 max-h-[calc(100dvh-6rem)] overflow-y-auto">
+              {moreLinks.map((link) => (
+                <DropdownMenuItem key={link.to} asChild className="cursor-pointer py-2.5">
+                  <Link to={link.to}>{link.label}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <NavLink to="/contato" className="px-2 py-2 text-sm font-medium hover:text-primary-glow">Contato</NavLink>
         </nav>
         <div className="flex items-center gap-2 shrink-0">
           <Button asChild size="sm" className="font-semibold shadow-card-soft">
@@ -79,13 +115,13 @@ export const Navbar = () => {
           <Button asChild variant="hero" size="sm" className="hidden xl:inline-flex">
             <Link to="/empresas">Convênio Empresarial</Link>
           </Button>
-          <button className="xl:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu">
+          <button className="lg:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} aria-controls="site-mobile-menu">
             {open ? <X /> : <Menu />}
           </button>
         </div>
       </div>
       {open && (
-        <div className="xl:hidden border-t bg-background">
+        <div id="site-mobile-menu" className="lg:hidden border-t bg-background">
           <div className="container py-4 flex flex-col gap-3 max-h-[calc(100dvh-5rem)] overflow-y-auto">
             <Button asChild size="lg" className="font-semibold shrink-0">
               <Link to={areaHref}>
