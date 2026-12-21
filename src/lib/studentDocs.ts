@@ -19,8 +19,64 @@ export const EXTRA_DOC_TYPE = "documento_adicional";
 
 export const ALL_DOC_KEYS = [...DOC_TYPES.map((d) => d.key), EXTRA_DOC_TYPE];
 
+/** Tipos anexados só pela equipe na ficha do aluno (não aparecem no envio feito pelo aluno). */
+export const ADMIN_DOC_TYPES: DocDef[] = [
+  { key: "contrato", label: "Contrato" },
+  { key: "contrato_assinado", label: "Contrato assinado" },
+  { key: "comprovante_pagamento", label: "Recibo / Comprovante de pagamento" },
+  { key: "ficha_matricula", label: "Ficha de matrícula" },
+  { key: "comprovante_matricula_parceira", label: "Comprovante de matrícula na faculdade parceira" },
+];
+
+const LEGACY_LABELS: Record<string, string> = {
+  historico_escolar: "Histórico escolar",
+  diploma_medio: "Diploma do Ensino Médio",
+  outros: "Outros",
+};
+
 export const DOC_LABEL = (key: string) =>
-  key === EXTRA_DOC_TYPE ? "Documento adicional" : DOC_TYPES.find((d) => d.key === key)?.label ?? key;
+  key === EXTRA_DOC_TYPE
+    ? "Documento adicional"
+    : DOC_TYPES.find((d) => d.key === key)?.label
+      ?? ADMIN_DOC_TYPES.find((d) => d.key === key)?.label
+      ?? LEGACY_LABELS[key]
+      ?? key;
+
+/** Pastas fixas da aba Anexos, iguais para todos os alunos, nesta ordem. */
+export const DOC_FOLDERS = [
+  { key: "contratos", label: "Contratos" },
+  { key: "pessoais", label: "Documentos Pessoais" },
+  { key: "escolaridade", label: "Escolaridade" },
+  { key: "experiencia", label: "Experiência Profissional" },
+  { key: "financeiro", label: "Financeiro" },
+  { key: "matricula", label: "Matrícula e Faculdade Parceira" },
+] as const;
+
+export type DocFolderKey = (typeof DOC_FOLDERS)[number]["key"];
+
+const FOLDER_BY_TYPE: Record<string, DocFolderKey> = {
+  contrato: "contratos",
+  contrato_assinado: "contratos",
+  rg: "pessoais",
+  cpf: "pessoais",
+  titulo_eleitor: "pessoais",
+  reservista: "pessoais",
+  foto_3x4: "pessoais",
+  comprovante_residencia: "pessoais",
+  certidao: "pessoais",
+  documento_adicional: "pessoais",
+  certificado_medio: "escolaridade",
+  historico_medio: "escolaridade",
+  historico_escolar: "escolaridade",
+  diploma_medio: "escolaridade",
+  comprovante_experiencia: "experiencia",
+  comprovante_pagamento: "financeiro",
+  ficha_matricula: "matricula",
+  comprovante_matricula_parceira: "matricula",
+};
+
+/** Pasta de um tipo de documento; tipos desconhecidos ficam em Documentos Pessoais para nunca sumirem. */
+export const docFolderOf = (docType: string): DocFolderKey => FOLDER_BY_TYPE[docType] ?? "pessoais";
 
 export async function signedDocUrl(path: string, seconds = 3600) {
   const { data } = await supabase.storage.from("student-docs").createSignedUrl(path, seconds);

@@ -295,6 +295,13 @@
       "when": 1797604648294,
       "tag": "0041_partners_public_read_only_active",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797882637310,
+      "tag": "0042_student_documents_novos_tipos",
+      "breakpoints": true
     }
   ]
 }

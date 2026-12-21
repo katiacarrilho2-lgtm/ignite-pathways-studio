@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Download, Trash2, UploadCloud, Loader2, FileText, CheckCircle2, XCircle } from "lucide-react";
-import { DOC_TYPES, EXTRA_DOC_TYPE, DOC_LABEL, signedDocUrl, uploadStudentDoc } from "@/lib/studentDocs";
+import { Download, Trash2, UploadCloud, Loader2, FileText, CheckCircle2, XCircle, Folder } from "lucide-react";
+import { DOC_TYPES, ADMIN_DOC_TYPES, DOC_FOLDERS, docFolderOf, EXTRA_DOC_TYPE, DOC_LABEL, signedDocUrl, uploadStudentDoc } from "@/lib/studentDocs";
 
 type Doc = {
   id: string; doc_type: string; file_path: string; file_name: string | null;
@@ -101,6 +101,7 @@ export function StudentAnexos({ userId, studentName }: {
               <SelectContent>
                 {DOC_TYPES.map((d) => <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>)}
                 <SelectItem value={EXTRA_DOC_TYPE}>Documento adicional</SelectItem>
+                {ADMIN_DOC_TYPES.map((d) => <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -118,30 +119,48 @@ export function StudentAnexos({ userId, studentName }: {
         <h2 className="font-semibold flex items-center gap-2"><FileText className="size-4" /> Documentos do aluno ({docs.length})</h2>
         {loading ? (
           <div className="text-sm text-muted-foreground">Carregando…</div>
-        ) : docs.length === 0 ? (
-          <div className="text-sm text-muted-foreground">Nenhum documento anexado ainda.</div>
         ) : (
-          <div className="divide-y divide-border">
-            {docs.map((d) => (
-              <div key={d.id} className="py-3 flex flex-wrap items-center gap-3">
-                <div className="flex-1 min-w-[220px]">
-                  <div className="font-medium text-sm">{DOC_LABEL(d.doc_type)}</div>
-                  <div className="text-xs text-muted-foreground truncate">
-                    {d.file_name || d.file_path.split("/").pop()} · {kb(d.size_bytes)} · {new Date(d.created_at).toLocaleDateString("pt-BR")}
+          <div className="space-y-4">
+            {DOC_FOLDERS.map((f) => {
+              const items = docs.filter((d) => docFolderOf(d.doc_type) === f.key);
+              return (
+                <div key={f.key} data-testid={`pasta-${f.key}`} className="rounded-lg border border-border">
+                  <div className="flex items-center gap-2 px-4 py-3 bg-muted/40 rounded-t-lg">
+                    <Folder className="size-4 text-primary" />
+                    <h3 className="font-medium text-sm flex-1">{f.label}</h3>
+                    <span className="text-xs text-muted-foreground">
+                      {items.length} {items.length === 1 ? "arquivo" : "arquivos"}
+                    </span>
                   </div>
+                  {items.length === 0 ? (
+                    <div className="px-4 py-3 text-sm text-muted-foreground">Nenhum documento ainda</div>
+                  ) : (
+                    <div className="divide-y divide-border px-4">
+                      {items.map((d) => (
+                        <div key={d.id} className="py-3 flex flex-wrap items-center gap-3">
+                          <div className="flex-1 min-w-[220px]">
+                            <div className="font-medium text-sm truncate">{d.file_name || d.file_path.split("/").pop()}</div>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {DOC_LABEL(d.doc_type)} · {kb(d.size_bytes)} · {new Date(d.created_at).toLocaleDateString("pt-BR")}
+                            </div>
+                          </div>
+                          <span className={`text-[10px] uppercase px-2 py-1 rounded-full ${
+                            d.status === "aprovado" ? "bg-emerald-100 text-emerald-700"
+                            : d.status === "recusado" ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-700"}`}>{d.status}</span>
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => baixar(d)}><Download className="size-4" /> Baixar</Button>
+                            <Button size="sm" variant="outline" onClick={() => revisar(d, "aprovado")}><CheckCircle2 className="size-4" /></Button>
+                            <Button size="sm" variant="outline" onClick={() => revisar(d, "recusado")}><XCircle className="size-4" /></Button>
+                            <Button size="sm" variant="ghost" onClick={() => excluir(d)}><Trash2 className="size-4 text-destructive" /></Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <span className={`text-[10px] uppercase px-2 py-1 rounded-full ${
-                  d.status === "aprovado" ? "bg-emerald-100 text-emerald-700"
-                  : d.status === "recusado" ? "bg-red-100 text-red-700"
-                  : "bg-amber-100 text-amber-700"}`}>{d.status}</span>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => baixar(d)}><Download className="size-4" /> Baixar</Button>
-                  <Button size="sm" variant="outline" onClick={() => revisar(d, "aprovado")}><CheckCircle2 className="size-4" /></Button>
-                  <Button size="sm" variant="outline" onClick={() => revisar(d, "recusado")}><XCircle className="size-4" /></Button>
-                  <Button size="sm" variant="ghost" onClick={() => excluir(d)}><Trash2 className="size-4 text-destructive" /></Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
