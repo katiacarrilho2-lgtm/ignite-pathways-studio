@@ -21,7 +21,7 @@ const NATAL_FAQS = [
   { q: "Já trabalho na área há anos. Preciso fazer o curso inteiro?", a: "Não. Pelo caminho do Técnico por Competência (Lei 9.394/96, art. 41), sua experiência é analisada e avaliada — e vira diploma em até 10 dias úteis após a aprovação na avaliação." },
   { q: "Nunca trabalhei com refrigeração. Posso fazer?", a: "Pode. O caminho é o Técnico Regular: formação completa, do zero, com aulas EAD no seu ritmo." },
   { q: "É tudo online?", a: "Sim, 100% online: análise, estudos e avaliação feitos de onde você estiver, no seu ritmo." },
-  { q: "Quanto custa e como pago?", a: "R$ 999,90 à vista no Pix ou 12x de R$ 102,00 no cartão. E até 25/12 a matrícula é grátis, pela Campanha de Natal." },
+  { q: "Quanto custa e como pago?", a: "Fale com a nossa equipe pelo WhatsApp para receber os valores e as formas de pagamento. E até 25/12 a matrícula é grátis, pela Campanha de Natal." },
 ];
 
 const PlanoCard = ({ p, num, slug }: { p: Plano; num: string; slug: string }) => (
@@ -37,10 +37,6 @@ const PlanoCard = ({ p, num, slug }: { p: Plano; num: string; slug: string }) =>
         <li key={b} className="flex gap-2 text-sm" style={{ color: "#223" }}><CheckCircle2 className="size-5 shrink-0" style={{ color: BLUE }} />{b}</li>
       ))}
     </ul>
-    <div className="mt-5 rounded-xl p-4 text-center" style={{ background: SOFT }}>
-      <div className="text-2xl font-extrabold" style={{ color: NAVY }}>R$ 999,90 à vista no Pix</div>
-      <div className="text-sm mt-1" style={{ color: NAVY2 }}>ou 12x de R$ 102,00 no cartão</div>
-    </div>
     <div className="mt-5 grid gap-2">
       {(
         <a href={`/matricula/${slug}${p.link_pagamento ? `?pagar=${encodeURIComponent(p.link_pagamento)}` : ""}`}
