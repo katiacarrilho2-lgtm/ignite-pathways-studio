@@ -77,6 +77,20 @@ const payLabel = (v: string | null) => v ? ({
   transferencia: "Transferência", dinheiro: "Dinheiro", outro: "Outro",
 } as Record<string,string>)[v] ?? v : "—";
 
+export const EnrollmentAction = ({ status, onClick, size = "sm" }: {
+  status: string; onClick: () => void; size?: "sm" | "lg";
+}) => {
+  const enrolled = status === "matriculado";
+  return (
+    <Button size={size} variant={enrolled ? "default" : "hero"}
+      disabled={enrolled} onClick={onClick}
+      className={enrolled ? "mr-1 bg-emerald-600 text-white disabled:opacity-100" : "mr-1"}>
+      {enrolled ? <CheckCircle2 className="size-4" /> : <UserPlus className="size-4" />}
+      {enrolled ? "MATRICULADO" : "Matricular"}
+    </Button>
+  );
+};
+
 const Inner = () => {
   const { activeAccountId } = useCommercialAccounts();
   const navigate = useNavigate();
@@ -792,10 +806,15 @@ const Inner = () => {
                   )}
                 </td>
                 <td className="p-3 text-right whitespace-nowrap sticky right-0 bg-card z-10 shadow-[-6px_0_8px_-6px_hsl(var(--foreground)/0.25)]">
-                  {!isPolo && isPending(a) && a.course_id && (
-                    <Button size="sm" variant="hero" onClick={() => openMatricular(a)} className="mr-1">
-                      <UserPlus className="size-4" /> Matricular
-                    </Button>
+                  {!isPolo && (
+                    <EnrollmentAction status={a.status} onClick={() => {
+                      if (a.course_id) openMatricular(a);
+                      else {
+                        setViewing(a);
+                        setOpen(true);
+                        toast.info("Vincule um curso na seção Curso para concluir a matrícula.");
+                      }
+                    }} />
                   )}
                   <Button size="sm" variant="outline" onClick={() => openContract(a)} className="mr-1" title="Gerar contrato">
                     <FileSignature className="size-4" />
@@ -870,14 +889,14 @@ const Inner = () => {
                     <p className="text-xs text-emerald-700 mt-1">Este aluno já foi matriculado.</p>
                   )}
                 </div>
-                <Button
-                  size="lg"
-                  variant="hero"
-                  disabled={!viewing.course_id || viewing.status === "matriculado"}
-                  onClick={() => { setOpen(false); openMatricular(viewing); }}
-                >
-                  <UserPlus className="size-5" /> Matricular aluno agora
-                </Button>
+                <EnrollmentAction size="lg" status={viewing.status} onClick={() => {
+                  if (!viewing.course_id) {
+                    toast.info("Vincule um curso na seção Curso para concluir a matrícula.");
+                    return;
+                  }
+                  setOpen(false);
+                  openMatricular(viewing);
+                }} />
               </div>
               )}
               <Section title="Acompanhamento (admin)">
@@ -901,10 +920,15 @@ const Inner = () => {
                   <Button size="sm" variant="outline" onClick={() => { setOpen(false); openContract(viewing); }}>
                     <FileSignature className="size-4" /> Gerar contrato
                   </Button>
-                  {!isPolo && isPending(viewing) && viewing.course_id && (
-                    <Button size="sm" variant="hero" onClick={() => { setOpen(false); openMatricular(viewing); }}>
-                      <UserPlus className="size-4" /> Matricular agora
-                    </Button>
+                  {!isPolo && (
+                    <EnrollmentAction status={viewing.status} onClick={() => {
+                      if (!viewing.course_id) {
+                        toast.info("Vincule um curso na seção Curso para concluir a matrícula.");
+                        return;
+                      }
+                      setOpen(false);
+                      openMatricular(viewing);
+                    }} />
                   )}
                 </div>
               </Section>
