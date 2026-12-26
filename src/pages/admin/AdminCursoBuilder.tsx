@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Plus, Trash2, Pencil, ArrowLeft, GripVertical, ChevronDown, ChevronRight,
+  Plus, Trash2, Pencil, ArrowLeft, GripVertical, ChevronDown, ChevronRight, ArrowUp, ArrowDown,
   Video, FileText, HelpCircle, RotateCw, Rows, Upload, Loader2, Eye, Send, Lock,
   Sparkles, Download, Image as ImageIcon, Square,
 } from "lucide-react";
@@ -43,6 +46,7 @@ import { exportCourseJson } from "@/lib/courseExport";
 import { generateApostila } from "@/lib/apostila";
 import { CourseCertificateDialog } from "@/components/admin/CourseCertificateDialog";
 import { UploadedLessonVideo } from "@/components/aluno/UploadedLessonVideo";
+import { moveLessonBy, persistLessonOrder, reorderLessonsById } from "@/lib/lessonOrder";
 
 import { uploadCourseImage } from "@/lib/courseMedia";
 import { supabase as sb } from "@/integrations/supabase/client";
@@ -95,6 +99,66 @@ const TYPE_META: Record<Lesson["lesson_type"], { icon: any; label: string }> = {
   accordion: { icon: Rows, label: "Acordeão" },
 };
 
+type SortableLessonRowProps = {
+  lesson: Lesson;
+  index: number;
+  total: number;
+  isMaster: boolean;
+  editingId?: string;
+  disabled: boolean;
+  onEdit: (lesson: Lesson) => void;
+  onRemove: (lesson: Lesson) => void;
+  onMove: (lessonId: string, direction: -1 | 1) => void;
+  onGenerate: (lesson: Lesson) => void;
+};
+
+const SortableLessonRow = ({ lesson, index, total, isMaster, editingId, disabled, onEdit, onRemove, onMove, onGenerate }: SortableLessonRowProps) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: lesson.id, disabled });
+  const T = TYPE_META[lesson.lesson_type].icon;
+  const pending = lesson.content?.ai_pending === true;
+  const err = lesson.content?.ai_error;
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      data-testid={`lesson-row-${lesson.id}`}
+      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/40 ${isDragging ? "relative z-10 opacity-60 bg-secondary" : ""}`}
+    >
+      <button
+        type="button"
+        aria-label={`Arrastar aula ${lesson.title}`}
+        title="Arrastar para reordenar"
+        disabled={disabled}
+        className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="size-4" />
+      </button>
+      <T className="size-4 text-primary" />
+      <button onClick={() => onEdit(lesson)} className="flex-1 text-left text-sm font-medium hover:underline">{lesson.title}</button>
+      {pending && <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 flex items-center gap-1"><Loader2 className="size-3 animate-spin" /> Gerando...</span>}
+      {err && <span title={err} className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">Falhou</span>}
+      <span className="text-xs text-muted-foreground">{TYPE_META[lesson.lesson_type].label}</span>
+      <Button size="icon" variant="ghost" className="size-7" aria-label={`Subir aula ${lesson.title}`} title="Subir aula" disabled={disabled || index === 0} onClick={() => onMove(lesson.id, -1)}>
+        <ArrowUp className="size-3.5" />
+      </Button>
+      <Button size="icon" variant="ghost" className="size-7" aria-label={`Descer aula ${lesson.title}`} title="Descer aula" disabled={disabled || index === total - 1} onClick={() => onMove(lesson.id, 1)}>
+        <ArrowDown className="size-3.5" />
+      </Button>
+      {isMaster && (
+        <Button size="sm" variant="ghost" title={editingId === lesson.id ? "Aula em edição — feche para gerar com IA" : "Gerar com IA"}
+          disabled={editingId === lesson.id}
+          onClick={() => onGenerate(lesson)}>
+          <Sparkles className="size-3.5 text-primary" />
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={() => onEdit(lesson)}><Pencil className="size-3.5" /></Button>
+      <Button size="sm" variant="ghost" onClick={() => onRemove(lesson)} className="text-destructive"><Trash2 className="size-3.5" /></Button>
+    </div>
+  );
+};
+
 const pickContentHtml = (content: any = {}) => {
   const html = typeof content?.html === "string" && content.html.trim() ? content.html : "";
   if (html) return content.html;
@@ -139,6 +203,7 @@ const Inner = () => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<Partial<Lesson> & { _new_section_id?: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reorderingSectionId, setReorderingSectionId] = useState<string | null>(null);
   const [originalSnapshot, setOriginalSnapshot] = useState<string>("");
   const [autoSavedAt, setAutoSavedAt] = useState<Date | null>(null);
   const dirty = !!editing && JSON.stringify(editing) !== originalSnapshot;
@@ -158,6 +223,10 @@ const Inner = () => {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const [reprocessingFailures, setReprocessingFailures] = useState(false);
   const [cancellingGeneration, setCancellingGeneration] = useState(false);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   // uploadingImg keeps the dropzone hint state in sync with the upload
   void uploadingImg;
 
@@ -393,6 +462,41 @@ const Inner = () => {
     if (!confirm(`Excluir aula "${l.title}"?`)) return;
     const { error } = await supabase.from("course_lessons").delete().eq("id", l.id);
     if (error) toast.error(error.message); else { toast.success("Excluída"); load(); }
+  };
+
+  const updateLessonOrder = async (sectionId: string, orderedLessons: Lesson[], previousLessons: Lesson[]) => {
+    if (reorderingSectionId) return;
+    setReorderingSectionId(sectionId);
+    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, lessons: orderedLessons } : s));
+    try {
+      await persistLessonOrder(supabase, sectionId, orderedLessons);
+      toast.success("Ordem das aulas salva");
+    } catch (e: unknown) {
+      setSections(prev => prev.map(s => s.id === sectionId ? { ...s, lessons: previousLessons } : s));
+      const message = e instanceof Error ? e.message : "erro desconhecido";
+      toast.error(`Não foi possível salvar a ordem: ${message}`);
+      await load({ force: true });
+    } finally {
+      setReorderingSectionId(null);
+    }
+  };
+
+  const moveLesson = (sectionId: string, lessonId: string, direction: -1 | 1) => {
+    const section = sections.find(s => s.id === sectionId);
+    if (!section || reorderingSectionId) return;
+    const ordered = moveLessonBy(section.lessons, lessonId, direction);
+    if (ordered === section.lessons) return;
+    void updateLessonOrder(sectionId, ordered, section.lessons);
+  };
+
+  const handleLessonDragEnd = (sectionId: string, event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || reorderingSectionId) return;
+    const section = sections.find(s => s.id === sectionId);
+    if (!section) return;
+    const ordered = reorderLessonsById(section.lessons, String(active.id), String(over.id));
+    if (ordered === section.lessons) return;
+    void updateLessonOrder(sectionId, ordered, section.lessons);
   };
 
   const runAi = async (opts: AiOptions) => {
@@ -864,32 +968,28 @@ const Inner = () => {
                       </Button>
                     </div>
                   )}
-                  {s.lessons.map(l => {
-                    const T = TYPE_META[l.lesson_type].icon;
-                    const pending = l.content?.ai_pending === true;
-                    const err = l.content?.ai_error;
-                    return (
-                      <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/40">
-                        <T className="size-4 text-primary" />
-                        <button onClick={() => openEditLesson(l)} className="flex-1 text-left text-sm font-medium hover:underline">{l.title}</button>
-                        {pending && <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 flex items-center gap-1"><Loader2 className="size-3 animate-spin" /> Gerando...</span>}
-                        {err && <span title={err} className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">Falhou</span>}
-                        <span className="text-xs text-muted-foreground">{TYPE_META[l.lesson_type].label}</span>
-                        {isMaster && (
-                          <Button size="sm" variant="ghost" title={editing?.id === l.id ? "Aula em edição — feche para gerar com IA" : "Gerar com IA"}
-                            disabled={editing?.id === l.id}
-                            onClick={() => {
-                              if (editing?.id === l.id) { toast.warning("Esta aula está aberta para edição. Feche o editor antes de gerar com IA."); return; }
-                              setAiTarget({ kind: "lesson", lessonId: l.id, title: l.title });
-                            }}>
-                            <Sparkles className="size-3.5 text-primary" />
-                          </Button>
-                        )}
-                        <Button size="sm" variant="ghost" onClick={() => openEditLesson(l)}><Pencil className="size-3.5" /></Button>
-                        <Button size="sm" variant="ghost" onClick={() => removeLesson(l)} className="text-destructive"><Trash2 className="size-3.5" /></Button>
-                      </div>
-                    );
-                  })}
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={event => handleLessonDragEnd(s.id, event)}>
+                    <SortableContext items={s.lessons.map(l => l.id)} strategy={verticalListSortingStrategy}>
+                      {s.lessons.map((l, index) => (
+                        <SortableLessonRow
+                          key={l.id}
+                          lesson={l}
+                          index={index}
+                          total={s.lessons.length}
+                          isMaster={isMaster}
+                          editingId={editing?.id}
+                          disabled={!!reorderingSectionId}
+                          onEdit={openEditLesson}
+                          onRemove={removeLesson}
+                          onMove={(lessonId, direction) => moveLesson(s.id, lessonId, direction)}
+                          onGenerate={lesson => {
+                            if (editing?.id === lesson.id) { toast.warning("Esta aula está aberta para edição. Feche o editor antes de gerar com IA."); return; }
+                            setAiTarget({ kind: "lesson", lessonId: lesson.id, title: lesson.title });
+                          }}
+                        />
+                      ))}
+                    </SortableContext>
+                  </DndContext>
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
                     <span className="text-xs text-muted-foreground self-center mr-1">+ Adicionar aula:</span>
                     {(Object.keys(TYPE_META) as Lesson["lesson_type"][]).map(t => {
