@@ -1,5 +1,6 @@
 import { INITIAL_STUDENT_PASSWORD } from "@/lib/studentAccess";
 import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,23 @@ const Inner = () => {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<App | null>(null);
+  const linkCourse = useMutation({
+    mutationFn: async ({ applicationId, courseId }: { applicationId: string; courseId: string }) => {
+      const course = courses.find(c => c.id === courseId);
+      if (!course) throw new Error("Selecione um curso da lista.");
+      const { data, error } = await supabase.from("enrollment_applications")
+        .update({ course_id: course.id, course_title: course.title })
+        .eq("id", applicationId).select("id,course_id,course_title").single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: saved => {
+      setList(prev => prev.map(a => a.id === saved.id ? { ...a, ...saved } : a));
+      setViewing(prev => prev?.id === saved.id ? { ...prev, ...saved } : prev);
+      toast.success("Curso vinculado. Você já pode matricular.");
+    },
+    onError: (error: Error) => toast.error(error.message || "Não foi possível vincular o curso."),
+  });
   const saveGuardian = async (a: App, key: string, value: string) => {
     const next = { ...((a.guardian_data ?? {}) as Record<string, string>), [key]: value };
     const { error } = await supabase.from("enrollment_applications").update({ guardian_data: next } as any).eq("id", a.id);
@@ -937,6 +955,15 @@ const Inner = () => {
                 <EditField label="Origem" value={viewing.source} field="source" id={viewing.id} save={updateField} />
               </Section>
               <Section title="Curso">
+                <div>
+                  <Label htmlFor="application-official-course" className="text-xs text-muted-foreground">Curso oficial para matrícula</Label>
+                  <Select value={viewing.course_id ?? ""} disabled={linkCourse.isPending}
+                    onValueChange={courseId => linkCourse.mutate({ applicationId: viewing.id, courseId })}>
+                    <SelectTrigger id="application-official-course" className="h-8 text-sm"><SelectValue placeholder="Selecione o curso para vincular..." /></SelectTrigger>
+                    <SelectContent>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">{linkCourse.isPending ? "Salvando vínculo..." : "Ao selecionar, o vínculo é salvo automaticamente. O nome preenchido abaixo, sozinho, não vincula o curso."}</p>
+                </div>
                 <EditField label="Curso" value={viewing.course_title} field="course_title" id={viewing.id} save={updateField} />
                 <EditField label="Forma de pagamento" value={viewing.payment_method} field="payment_method" id={viewing.id} save={updateField} hint={payLabel(viewing.payment_method)} />
                 <div>
