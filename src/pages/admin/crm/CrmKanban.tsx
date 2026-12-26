@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCrmSellers } from "@/hooks/useCrmSellers";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
+import { loadRepasses, netCents } from "@/lib/repasse";
 
 type Lead = any;
 
@@ -55,7 +56,7 @@ function ChecklistStrip({ progress, onToggle }: { progress: Progress; onToggle: 
   );
 }
 
-function LeadCard({ lead, onClick, sellerName, sellerAvatar, canResolve, onToggleUrgent, onResolveUrgent, progress, onToggleStep, canDelete, onDelete }: { lead: Lead; onClick: () => void; sellerName?: string; sellerAvatar?: string | null; canResolve: boolean; onToggleUrgent: (l: Lead) => void; onResolveUrgent: (l: Lead) => void; progress: Progress; onToggleStep: (l: Lead, key: string) => void; canDelete: boolean; onDelete: (l: Lead) => void; }) {
+function LeadCard({ lead, repasseCents, onClick, sellerName, sellerAvatar, canResolve, onToggleUrgent, onResolveUrgent, progress, onToggleStep, canDelete, onDelete }: { lead: Lead; repasseCents?: number; onClick: () => void; sellerName?: string; sellerAvatar?: string | null; canResolve: boolean; onToggleUrgent: (l: Lead) => void; onResolveUrgent: (l: Lead) => void; progress: Progress; onToggleStep: (l: Lead, key: string) => void; canDelete: boolean; onDelete: (l: Lead) => void; }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: lead.id });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 } : undefined;
   const t = TEMP_META[lead.etiqueta as keyof typeof TEMP_META];
@@ -95,6 +96,11 @@ function LeadCard({ lead, onClick, sellerName, sellerAvatar, canResolve, onToggl
             <span className="text-sm font-bold text-emerald-700">{fmtBRL(lead.valor_cents)}</span>
             <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Clock className="size-3" />{days}d</span>
           </div>
+          {!!repasseCents && (
+            <p className="text-[10px] text-muted-foreground mt-1" data-testid="lead-liquido">
+              Repasse {fmtBRL(repasseCents)} · <span className="font-semibold text-emerald-700">Líquido {fmtBRL(netCents(lead.valor_cents, repasseCents))}</span>
+            </p>
+          )}
         </div>
         <ChecklistStrip progress={progress} onToggle={(k) => onToggleStep(lead, k)} />
       </div>
@@ -121,7 +127,7 @@ function LeadCard({ lead, onClick, sellerName, sellerAvatar, canResolve, onToggl
   );
 }
 
-function Column({ stage, leads, onCardClick, sellerOf, canResolve, onToggleUrgent, onResolveUrgent, progressOf, onToggleStep, canDelete, onDelete }: { stage: typeof STAGES[number]; leads: Lead[]; onCardClick: (l: Lead) => void; sellerOf: (id: string) => any; canResolve: boolean; onToggleUrgent: (l: Lead) => void; onResolveUrgent: (l: Lead) => void; progressOf: (l: Lead) => Progress; onToggleStep: (l: Lead, k: string) => void; canDelete: boolean; onDelete: (l: Lead) => void; }) {
+function Column({ stage, leads, repasses, onCardClick, sellerOf, canResolve, onToggleUrgent, onResolveUrgent, progressOf, onToggleStep, canDelete, onDelete }: { stage: typeof STAGES[number]; leads: Lead[]; repasses: Record<string, number>; onCardClick: (l: Lead) => void; sellerOf: (id: string) => any; canResolve: boolean; onToggleUrgent: (l: Lead) => void; onResolveUrgent: (l: Lead) => void; progressOf: (l: Lead) => Progress; onToggleStep: (l: Lead, k: string) => void; canDelete: boolean; onDelete: (l: Lead) => void; }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.key });
   const total = leads.reduce((s, l) => s + (l.valor_cents || 0), 0);
   return (
@@ -137,7 +143,7 @@ function Column({ stage, leads, onCardClick, sellerOf, canResolve, onToggleUrgen
       <div className="flex-1 p-2 space-y-2 overflow-y-auto max-h-[calc(100vh-360px)]">
         {leads.map(l => {
           const s = sellerOf(l.owner_id);
-          return <LeadCard key={l.id} lead={l} onClick={() => onCardClick(l)} sellerName={s?.display_name} sellerAvatar={s?.avatar_url} canResolve={canResolve} onToggleUrgent={onToggleUrgent} onResolveUrgent={onResolveUrgent} progress={progressOf(l)} onToggleStep={onToggleStep} canDelete={canDelete} onDelete={onDelete} />;
+          return <LeadCard key={l.id} lead={l} repasseCents={repasses[l.id]} onClick={() => onCardClick(l)} sellerName={s?.display_name} sellerAvatar={s?.avatar_url} canResolve={canResolve} onToggleUrgent={onToggleUrgent} onResolveUrgent={onResolveUrgent} progress={progressOf(l)} onToggleStep={onToggleStep} canDelete={canDelete} onDelete={onDelete} />;
         })}
         {leads.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">Vazio</p>}
       </div>
@@ -177,6 +183,7 @@ export default function CrmKanban() {
   };
 
   // Modals for cancel/proximo_mes
+  const [repasses, setRepasses] = useState<Record<string, number>>({});
   const [pending, setPending] = useState<{ lead: Lead; target: Stage } | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [nextDate, setNextDate] = useState("");
@@ -189,6 +196,8 @@ export default function CrmKanban() {
     const { data, error } = await q;
     if (error) return toast.error(error.message);
     setLeads(data ?? []);
+    // Repasse à faculdade parceira: só a equipe do painel recebe esses dados.
+    try { setRepasses(await loadRepasses("lead", (data ?? []).map((l: any) => l.id))); } catch { setRepasses({}); }
   };
 
   useEffect(() => {
@@ -362,7 +371,7 @@ export default function CrmKanban() {
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="px-6 pb-6 flex gap-3 overflow-x-auto">
           {STAGES.map(s => (
-            <Column key={s.key} stage={s} leads={grouped[s.key]} onCardClick={(l) => setDialog({ open: true, lead: l })} sellerOf={byId} canResolve={canSeeAll} onToggleUrgent={toggleUrgent} onResolveUrgent={resolveUrgent} progressOf={progressOf} onToggleStep={toggleStep} canDelete={isMaster} onDelete={deleteLead} />
+            <Column key={s.key} stage={s} leads={grouped[s.key]} repasses={repasses} onCardClick={(l) => setDialog({ open: true, lead: l })} sellerOf={byId} canResolve={canSeeAll} onToggleUrgent={toggleUrgent} onResolveUrgent={resolveUrgent} progressOf={progressOf} onToggleStep={toggleStep} canDelete={isMaster} onDelete={deleteLead} />
           ))}
         </div>
       </DndContext>

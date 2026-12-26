@@ -6254,6 +6254,65 @@ export type Database = {
         }
         Relationships: []
       }
+      venda_repasses: {
+        Row: {
+          account_id: string | null
+          application_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          installment_id: string | null
+          lead_id: string | null
+          repasse_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          installment_id?: string | null
+          lead_id?: string | null
+          repasse_cents: number
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          installment_id?: string | null
+          lead_id?: string | null
+          repasse_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venda_repasses_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "enrollment_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venda_repasses_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: true
+            referencedRelation: "installments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venda_repasses_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zz_e2e_log: {
         Row: {
           i: number

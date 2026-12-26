@@ -16,6 +16,9 @@ import logoUrl from "@/assets/multplick-logo.png";
 import { buildWhatsappLink } from "@/lib/crm";
 import FinanceWidget from "@/components/admin/FinanceWidget";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { centsToInput, loadRepasses, netCents, parseRepasse, saveRepasse } from "@/lib/repasse";
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -47,6 +50,12 @@ const Inner = () => {
   const [loading, setLoading] = useState(true);
   const [ym, setYm] = useState(ymOf(new Date()));
   const [entradasManuais, setEntradasManuais] = useState<{ amount_cents: number; due_date: string; paid_at: string | null }[]>([]);
+  // Repasse à faculdade parceira por parcela acertada (somente painel; o aluno nunca vê).
+  const [repasses, setRepasses] = useState<Record<string, number>>({});
+  const [settle, setSettle] = useState<Row | null>(null);
+  const [temRepasse, setTemRepasse] = useState<"sim" | "nao" | null>(null);
+  const [repasseStr, setRepasseStr] = useState("");
+  const [savingSettle, setSavingSettle] = useState(false);
   const changeMonth = (delta: number) => { const [y, m] = ym.split("-").map(Number); setYm(ymOf(new Date(y, m - 1 + delta, 1))); };
   const loadManuais = async () => {
     const { data } = await supabase.from("finance_entries").select("amount_cents, due_date, paid_at").eq("kind", "receber");
@@ -90,6 +99,9 @@ const Inner = () => {
         course_title: c?.title ?? null };
     }));
     setLoading(false);
+    try {
+      setRepasses(await loadRepasses("installment", (inst ?? []).filter((i: any) => i.status === "pago").map((i: any) => i.id)));
+    } catch (e) { toast.error(`Não foi possível carregar os repasses: ${(e as Error).message}`); }
   };
   useEffect(() => { load(); loadManuais(); }, []);
 
@@ -112,10 +124,36 @@ const Inner = () => {
     return { aReceber, recebidoMes, inadimplencia, atrasadas };
   }, [rows, entradasManuais, ym]);
 
-  const marcarPago = async (id: string) => {
-    const { error } = await supabase.from("installments").update({ status: "pago", paid_at: new Date().toISOString() }).eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Pagamento registrado"); load();
+  const openSettle = (r: Row) => {
+    const atual = repasses[r.id] ?? 0;
+    setSettle(r);
+    setTemRepasse(r.status === "pago" ? (atual > 0 ? "sim" : "nao") : null);
+    setRepasseStr(centsToInput(atual));
+  };
+  const settlePaid = settle ? safeCents(settle.valor_final_cents ?? settle.valor_cents) : 0;
+  const settleParsed = parseRepasse(temRepasse === "sim" ? repasseStr : "", settlePaid);
+
+  const confirmSettle = async () => {
+    if (!settle || !temRepasse) return;
+    let repasse: number | null = null;
+    if (temRepasse === "sim") {
+      if (settleParsed.ok === false) return toast.error(settleParsed.error);
+      if (!settleParsed.cents) return toast.error("Digite o valor do repasse ou escolha \"Não\".");
+      repasse = settleParsed.cents;
+    }
+    setSavingSettle(true);
+    const jaPago = settle.status === "pago";
+    if (!jaPago) {
+      const { error } = await supabase.from("installments").update({ status: "pago", paid_at: new Date().toISOString() }).eq("id", settle.id);
+      if (error) { setSavingSettle(false); return toast.error(error.message); }
+    }
+    try {
+      if (repasse || jaPago) await saveRepasse("installment", settle.id, repasse);
+      toast.success(jaPago ? "Repasse atualizado" : "Pagamento registrado");
+    } catch (e) {
+      toast.error(`${jaPago ? "O repasse não foi salvo" : "Pagamento registrado, mas o repasse não foi salvo"}: ${(e as Error).message}`);
+    }
+    setSavingSettle(false); setSettle(null); load();
   };
 
   const loadLogoDataUrl = async (): Promise<string | null> => {
@@ -313,31 +351,38 @@ const Inner = () => {
                 <th className="text-left p-3">Curso</th>
                 <th className="text-center p-3">Parc.</th>
                 <th className="text-right p-3">Valor</th>
+                <th className="text-right p-3">Repasse</th>
+                <th className="text-right p-3">Líquido</th>
                 <th className="text-left p-3">Vencimento</th>
                 <th className="text-left p-3">Status</th>
                 <th className="text-right p-3 min-w-56">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">Carregando…</td></tr>}
-              {!loading && filtered.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">Nenhuma parcela encontrada.</td></tr>}
+              {loading && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Carregando…</td></tr>}
+              {!loading && filtered.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Nenhuma parcela encontrada.</td></tr>}
               {filtered.map(r => (
                 <tr key={r.id} className="border-t border-border">
                   <td className="p-3"><p className="font-medium">{r.student_name ?? "—"}</p><p className="text-xs text-muted-foreground">{r.student_email}</p></td>
                   <td className="p-3">{r.course_title ?? "—"}</td>
                   <td className="p-3 text-center">{r.numero ?? "—"}</td>
                   <td className="p-3 text-right font-medium">{brl(r.valor_cents)}</td>
+                  <td className="p-3 text-right text-muted-foreground">{r.status === "pago" && repasses[r.id] ? brl(repasses[r.id]) : "—"}</td>
+                  <td className="p-3 text-right font-medium text-emerald-700">{r.status === "pago" ? brl(netCents(r.valor_final_cents ?? r.valor_cents, repasses[r.id])) : "—"}</td>
                   <td className="p-3">{r.vencimento ? new Date(r.vencimento).toLocaleDateString("pt-BR") : "—"}</td>
                   <td className="p-3"><Badge className={statusColor[r.status] ?? ""} variant="secondary">{r.status}</Badge></td>
                   <td className="p-3 text-right min-w-56">
                     <div className="flex justify-end gap-2 flex-wrap" key={`${r.id}-${r.status}-${r.paid_at ?? "sem-pagamento"}`}>
                       {r.status !== "pago" && r.status !== "cancelado" && canSettle && (
-                        <Button size="sm" variant="outline" onClick={() => marcarPago(r.id)}>Marcar como pago</Button>
+                        <Button size="sm" variant="outline" onClick={() => openSettle(r)}>Marcar como pago</Button>
                       )}
                       {(r.status === "aberto" || r.status === "atrasado") && (
                         <Button size="sm" variant="outline" onClick={() => enviarWhats(r, "cobranca")} title="Cobrar via WhatsApp" className="text-emerald-600 hover:text-emerald-700">
                           <MessageCircle className="size-4 mr-1" /> Cobrar
                         </Button>
+                      )}
+                      {r.status === "pago" && canSettle && (
+                        <Button size="sm" variant="outline" onClick={() => openSettle(r)} title="Informar ou alterar o repasse à faculdade parceira">Repasse</Button>
                       )}
                       {r.status === "pago" && (
                         <>
@@ -364,6 +409,44 @@ const Inner = () => {
           </table>
         </div>
       </div>
+
+      <Dialog open={!!settle} onOpenChange={o => { if (!o && !savingSettle) setSettle(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{settle?.status === "pago" ? "Repasse da venda" : "Acertar venda"}</DialogTitle>
+            <DialogDescription>
+              {settle?.student_name ?? "Aluno"} · parcela {settle?.numero} · valor pago {brl(settlePaid)}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm font-medium">Tem repasse para a faculdade parceira?</p>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant={temRepasse === "nao" ? "default" : "outline"} aria-pressed={temRepasse === "nao"} onClick={() => setTemRepasse("nao")}>Não</Button>
+              <Button type="button" size="sm" variant={temRepasse === "sim" ? "default" : "outline"} aria-pressed={temRepasse === "sim"} onClick={() => setTemRepasse("sim")}>Sim</Button>
+            </div>
+            {temRepasse === "sim" && (
+              <div>
+                <Label htmlFor="settle-repasse">Valor do repasse (R$)</Label>
+                <Input id="settle-repasse" inputMode="decimal" placeholder="0,00" autoFocus value={repasseStr} onChange={e => setRepasseStr(e.target.value)} />
+                {settleParsed.ok === false && <p className="text-xs text-destructive mt-1">{settleParsed.error}</p>}
+              </div>
+            )}
+            {temRepasse && (
+              <div className="rounded-lg border border-border bg-secondary/30 p-3 text-sm flex items-center justify-between">
+                <span className="text-muted-foreground">Valor líquido da escola</span>
+                <span className="font-bold text-emerald-700" data-testid="settle-liquido">{brl(netCents(settlePaid, settleParsed.ok ? settleParsed.cents : 0))}</span>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Repasse e valor líquido aparecem só no painel. O aluno continua vendo apenas o valor que pagou.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" disabled={savingSettle} onClick={() => setSettle(null)}>Cancelar</Button>
+            <Button disabled={!temRepasse || savingSettle} onClick={confirmSettle}>
+              {savingSettle ? "Salvando..." : settle?.status === "pago" ? "Salvar repasse" : "Confirmar pagamento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

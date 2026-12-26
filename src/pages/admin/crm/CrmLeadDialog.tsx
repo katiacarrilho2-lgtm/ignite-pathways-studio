@@ -13,6 +13,7 @@ import { useCrmSellers } from "@/hooks/useCrmSellers";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
 import { toast } from "sonner";
+import RepasseInline from "@/components/admin/RepasseInline";
 import { MessageCircle, Send } from "lucide-react";
 
 export type LeadForm = {
@@ -24,7 +25,7 @@ export type LeadForm = {
 const empty: LeadForm = { nome: "", telefone: "", email: "", etiqueta: "frio", valor_str: "", estagio: "novo", owner_id: "", origem: "", curso_interesse: "", descricao: "" };
 
 export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { open: boolean; onOpenChange: (b: boolean) => void; lead?: any; onSaved: () => void; }) {
-  const { user } = useAuth();
+  const { user, isStaff } = useAuth();
   const { sellers } = useCrmSellers();
   const { activeAccountId } = useCommercialAccounts();
   const [form, setForm] = useState<LeadForm>(empty);
@@ -142,6 +143,9 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
               <div className="md:col-span-2"><Label>Curso de interesse</Label><Input value={form.curso_interesse} onChange={e => setForm({...form, curso_interesse: e.target.value})} /></div>
               <div className="md:col-span-2"><Label>Descrição</Label><Textarea rows={3} value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} /></div>
             </div>
+            {form.id && isStaff && (
+              <RepasseInline kind="lead" id={form.id} paidCents={parseBRLToCents(form.valor_str)} paidLabel="Valor da venda" onSaved={onSaved} />
+            )}
             {form.id && form.telefone && (
               <div className="border border-border rounded-lg p-3 bg-secondary/30 space-y-2">
                 <Label className="text-xs">Mensagem WhatsApp</Label>

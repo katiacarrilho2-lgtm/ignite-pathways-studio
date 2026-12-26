@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
+import RepasseInline from "@/components/admin/RepasseInline";
 import { usePortalBase } from "@/lib/portal";
 import { buildStudentContractPdf } from "@/lib/contracts/studentContractPdf";
 const GUARDIAN_FIELDS: [string, string][] = [
@@ -966,6 +967,9 @@ const Inner = () => {
                 </div>
                 <EditField label="Curso" value={viewing.course_title} field="course_title" id={viewing.id} save={updateField} />
                 <EditField label="Forma de pagamento" value={viewing.payment_method} field="payment_method" id={viewing.id} save={updateField} hint={payLabel(viewing.payment_method)} />
+                {!isPolo && viewing.paid_at && (
+                  <div className="md:col-span-2"><RepasseInline kind="application" id={viewing.id} paidCents={viewing.paid_amount_cents} /></div>
+                )}
                 <div>
                   <Label className="text-xs text-muted-foreground">Modalidade do curso</Label>
                   <Select
