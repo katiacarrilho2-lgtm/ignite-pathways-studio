@@ -15,6 +15,7 @@ import { RequirePermission } from "@/components/admin/AdminLayout";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
 import RepasseInline from "@/components/admin/RepasseInline";
+import { saveRepasse } from "@/lib/repasse";
 import { usePortalBase } from "@/lib/portal";
 import { buildStudentContractPdf } from "@/lib/contracts/studentContractPdf";
 const GUARDIAN_FIELDS: [string, string][] = [
@@ -317,6 +318,8 @@ const Inner = () => {
   const markPaid = async (a: App) => {
     if (a.paid_at) {
       if (!confirm("Já marcado como pago. Deseja limpar o pagamento?")) return;
+      // Sem pagamento não há repasse: remove antes para não sobrar repasse de um valor antigo.
+      if (!isPolo) { try { await saveRepasse("application", a.id, null); } catch (e) { return toast.error((e as Error).message); } }
       const { error } = await supabase.from("enrollment_applications").update({ paid_at: null, paid_amount_cents: null }).eq("id", a.id);
       if (error) return toast.error(error.message);
       setList(prev => prev.map(x => x.id === a.id ? { ...x, paid_at: null, paid_amount_cents: null } : x));

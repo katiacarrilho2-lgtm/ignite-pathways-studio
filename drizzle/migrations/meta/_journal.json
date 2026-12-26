@@ -309,6 +309,13 @@
       "when": 1798314772266,
       "tag": "0043_venda_repasses",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798315017735,
+      "tag": "0044_venda_repasses_limite",
+      "breakpoints": true
     }
   ]
 }

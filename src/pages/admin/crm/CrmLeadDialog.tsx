@@ -14,6 +14,7 @@ import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
 import { toast } from "sonner";
 import RepasseInline from "@/components/admin/RepasseInline";
+import { loadRepasses } from "@/lib/repasse";
 import { MessageCircle, Send } from "lucide-react";
 
 export type LeadForm = {
@@ -71,6 +72,12 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
       curso_interesse: form.curso_interesse.trim() || null, descricao: form.descricao.trim() || null,
     };
     if (form.id) {
+      // O valor da venda não pode ficar abaixo do repasse já registrado (líquido negativo).
+      if (isStaff && payload.valor_cents < (lead?.valor_cents ?? 0)) {
+        let repasse = 0;
+        try { repasse = (await loadRepasses("lead", [form.id]))[form.id] ?? 0; } catch (e) { return toast.error((e as Error).message); }
+        if (payload.valor_cents < repasse) return toast.error(`O valor não pode ficar abaixo do repasse registrado (${fmtBRL(repasse)}). Ajuste o repasse primeiro.`);
+      }
       const { error } = await supabase.from("crm_leads").update(payload).eq("id", form.id);
       if (error) return toast.error(error.message);
       toast.success("Lead atualizado");
@@ -144,7 +151,7 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
               <div className="md:col-span-2"><Label>Descrição</Label><Textarea rows={3} value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} /></div>
             </div>
             {form.id && isStaff && (
-              <RepasseInline kind="lead" id={form.id} paidCents={parseBRLToCents(form.valor_str)} paidLabel="Valor da venda" onSaved={onSaved} />
+              <RepasseInline kind="lead" id={form.id} paidCents={lead?.valor_cents ?? 0} paidLabel="Valor da venda salvo" onSaved={onSaved} />
             )}
             {form.id && form.telefone && (
               <div className="border border-border rounded-lg p-3 bg-secondary/30 space-y-2">
