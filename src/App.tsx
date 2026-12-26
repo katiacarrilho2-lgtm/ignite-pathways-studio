@@ -24,6 +24,7 @@ import Licenciado from "./pages/Licenciado.tsx";
 import SejaVendedor from "./pages/SejaVendedor.tsx";
 import PagamentoRetorno from "./pages/PagamentoRetorno.tsx";
 import Auth from "./pages/Auth.tsx";
+import InstalarApp from "./pages/InstalarApp";
 import Loja from "./pages/loja/Loja.tsx";
 import LojaProduto from "./pages/loja/Produto.tsx";
 import LojaCarrinho from "./pages/loja/Carrinho.tsx";
@@ -197,6 +198,7 @@ const App = () => (
             <Route path="/documentos/:token" element={<DocumentosUpload />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/app" element={<InstalarApp />} />
             <Route path="/aluno/login" element={<AlunoLogin />} />
             <Route path="/aluno" element={<AlunoLayout />}>
               <Route index element={<AlunoDashboard />} />

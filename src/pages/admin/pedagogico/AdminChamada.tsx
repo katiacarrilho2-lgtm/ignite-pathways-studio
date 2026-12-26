@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -27,6 +28,7 @@ const Inner = () => {
   const [turmaId, setTurmaId] = useState("");
   const [data, setData] = useState(hoje());
   const [titulo, setTitulo] = useState("");
+  const [anotacoes, setAnotacoes] = useState("");
   const [classroomId, setClassroomId] = useState("");
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [alunos, setAlunos] = useState<Aluno[]>([]);
@@ -68,6 +70,7 @@ const Inner = () => {
     setSessao((sess ?? null) as any);
     if (sess) {
       setTitulo((sess as any).titulo ?? "");
+      setAnotacoes((sess as any).observacoes ?? "");
       setClassroomId((sess as any).classroom_id ?? "");
       const { data: att } = await supabase.from("attendance" as any).select("*").eq("session_id", (sess as any).id);
       const m: Record<string, boolean> = {}; const o: Record<string, string> = {};
@@ -75,6 +78,7 @@ const Inner = () => {
       lista.forEach(a => { if (!(a.user_id in m)) m[a.user_id] = true; });
       setMarcados(m); setObs(o);
     } else {
+      setAnotacoes("");
       const m: Record<string, boolean> = {};
       lista.forEach(a => { m[a.user_id] = true; });
       setMarcados(m); setObs({});
@@ -105,12 +109,13 @@ const Inner = () => {
     let sid = sessao?.id;
     if (!sid) {
       const { data: ins, error } = await supabase.from("class_sessions" as any)
-        .insert({ turma_id: turmaId, data, titulo: titulo || null, classroom_id: classroomId || null, professor_id: user?.id ?? null, created_by: user?.id ?? null })
+        .insert({ turma_id: turmaId, data, titulo: titulo || null, observacoes: anotacoes || null, classroom_id: classroomId || null, professor_id: user?.id ?? null, created_by: user?.id ?? null })
         .select("*").single();
       if (error) { setSaving(false); return toast.error(error.message); }
       sid = (ins as any).id; setSessao(ins as any);
     } else {
-      await supabase.from("class_sessions" as any).update({ titulo: titulo || null, classroom_id: classroomId || null }).eq("id", sid);
+      const { error } = await supabase.from("class_sessions" as any).update({ titulo: titulo || null, observacoes: anotacoes || null, classroom_id: classroomId || null }).eq("id", sid);
+      if (error) { setSaving(false); return toast.error(error.message); }
     }
     const rows = alunos.map(a => ({ session_id: sid, student_user_id: a.user_id, presente: marcados[a.user_id] ?? true, observacao: obs[a.user_id] || null, registrado_por: user?.id ?? null }));
     const { error: e2 } = await supabase.from("attendance" as any).upsert(rows, { onConflict: "session_id,student_user_id" });
@@ -151,6 +156,11 @@ const Inner = () => {
             <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
             <SelectContent>{salas.map(s => <SelectItem key={s.id} value={s.id}>{s.nome}</SelectItem>)}</SelectContent>
           </Select>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-4">
+          <Label htmlFor="anotacoes-aula">Anotações gerais da aula</Label>
+          <Textarea id="anotacoes-aula" value={anotacoes} onChange={e => setAnotacoes(e.target.value)} placeholder="Conteúdo trabalhado, orientações e observações da aula" />
+          <p className="text-xs text-muted-foreground mt-1">Salvas junto com a chamada, para esta turma e data.</p>
         </div>
       </div>
 

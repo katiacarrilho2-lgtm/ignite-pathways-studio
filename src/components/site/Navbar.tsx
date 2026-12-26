@@ -25,6 +25,7 @@ const links = [
   { to: "/licenciado", label: "Seja Licenciado" },
   { to: "/blog", label: "Blog" },
   { to: "/contato", label: "Contato" },
+  { to: "/app", label: "Baixar app Multplick" },
 ];
 
 const coursePaths = ["/eja", "/curso-regular", "/curso-por-competencia", "/refrigeracao", "/cursos", "/unicorp"];

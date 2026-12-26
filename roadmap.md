@@ -125,3 +125,10 @@
 - [x] Bloco de oferta de /eja substituído pela arte enviada, inteira e proporcional (máximo 640px), com link ao WhatsApp existente.
 - [x] EJA direto e menu Cursos com EJA, Técnico Regular, Técnico por Competência, Refrigeração, catálogo e Unicorp; demais páginas no menu Mais, Área do Aluno preservada. Cabeçalho duplicado de Refrigeração removido para não bloquear os cliques.
 - [x] Imagem e navegação exercitadas no navegador em 1280/1100/390px, sem transbordamento nem erros de execução; compilação aprovada. Não publicado.
+
+## Aplicativo instalável pelo site
+- [x] Manifesto, ícones oficiais e /app com instruções Android/iPhone; página e entradas aluno/equipe conferidas em desktop e celular. Sem offline ou lojas.
+- [x] Modelos Professor e Secretaria adicionados sem alterar usuários; materiais somente leitura sem gestão de conteúdo, com proteção no armazenamento privado e na tabela.
+- [x] Anotações gerais salvas na chamada por turma/data; teste preserva frequência existente, sem mudar exportações.
+- [x] 62 testes e compilação aprovados; instalação física e operações com conta real não verificadas, sessão da proprietária indisponível. Revisão independente iniciada.
+- [ ] Publicar e aplicar os cargos aos usuários escolhidos; depois conferir instalação em Android/iPhone e os acessos reais — depende da proprietária.

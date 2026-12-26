@@ -316,6 +316,13 @@
       "when": 1798315017735,
       "tag": "0044_venda_repasses_limite",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798320865658,
+      "tag": "0045_internal_materials_read_only",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,8 @@
 
 ## Regras técnicas
 
+- Installability is manifest-only with `/app` as the stable entry point; reuse website authentication and permissions, without service workers or offline caches.
+
 - Declare React hooks before conditional returns in shared pages and campaign banners so loading and visibility transitions keep render order stable.
 
 - Uploaded lesson videos use the existing private `course-videos` bucket and `course_lessons.video_path` across all lesson types; shared `UploadedLessonVideo` playback uses signed URLs so editor, preview and student views stay consistent without public storage.

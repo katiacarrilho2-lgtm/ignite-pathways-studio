@@ -20,7 +20,8 @@ const CATEGORIAS = ["administracao", "contratos", "financeiro", "pedagogico", "r
 const kb = (n: number | null) => (!n ? "—" : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 const Inner = () => {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const canManage = hasPermission("manage_courses") || hasPermission("manage_users");
   const [docs, setDocs] = useState<Doc[]>([]);
   const [depts, setDepts] = useState<{ id: string; nome: string }[]>([]);
   const [busca, setBusca] = useState("");
@@ -41,6 +42,7 @@ const Inner = () => {
   useEffect(() => { load(); }, [load]);
 
   const enviar = async () => {
+    if (!canManage) return;
     if (!file) return toast.error("Selecione o arquivo");
     setBusy(true);
     const path = `${user?.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, "_")}`;
@@ -66,6 +68,7 @@ const Inner = () => {
   };
 
   const excluir = async (d: Doc) => {
+    if (!canManage) return;
     if (!confirm(`Excluir "${d.nome}"?`)) return;
     await supabase.storage.from("internal-docs").remove([d.file_path]);
     await supabase.from("internal_documents" as any).delete().eq("id", d.id);
@@ -85,7 +88,7 @@ const Inner = () => {
           <h1 className="text-2xl font-bold flex items-center gap-2"><FolderLock className="size-6" /> Documentos Internos</h1>
           <p className="text-sm text-muted-foreground">Arquivos administrativos com acesso restrito à equipe</p>
         </div>
-        <Button onClick={() => setOpen(true)}><Upload className="size-4" /> Enviar documento</Button>
+        {canManage && <Button onClick={() => setOpen(true)}><Upload className="size-4" /> Enviar documento</Button>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -115,8 +118,8 @@ const Inner = () => {
                 <td className="p-2">{kb(d.size_bytes)}</td>
                 <td className="p-2">{new Date(d.created_at).toLocaleDateString("pt-BR")}</td>
                 <td className="p-2 text-right whitespace-nowrap">
-                  <Button variant="ghost" size="icon" onClick={() => baixar(d)}><Download className="size-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => excluir(d)}><Trash2 className="size-4" /></Button>
+                  <Button variant="ghost" size="icon" aria-label={`Baixar ${d.nome}`} onClick={() => baixar(d)}><Download className="size-4" /></Button>
+                  {canManage && <Button variant="ghost" size="icon" aria-label={`Excluir ${d.nome}`} onClick={() => excluir(d)}><Trash2 className="size-4" /></Button>}
                 </td>
               </tr>
             ))}
@@ -125,7 +128,7 @@ const Inner = () => {
         </table>
       </div>
 
-      <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setFile(null); setForm({ categoria: "administracao", restrito: false }); } }}>
+      <Dialog open={canManage && open} onOpenChange={o => { setOpen(o); if (!o) { setFile(null); setForm({ categoria: "administracao", restrito: false }); } }}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Enviar documento interno</DialogTitle></DialogHeader>
           <div className="space-y-3">
