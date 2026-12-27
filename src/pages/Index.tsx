@@ -19,9 +19,13 @@ const ICONS: Record<string, typeof HardHat> = {
 };
 
 const Index = () => {
-  const { courses: featuredAll } = useCourses({ featuredOnly: true, limit: 6 });
-  const { courses: anyCourses } = useCourses({ limit: 6 });
-  const featured = featuredAll.length ? featuredAll : anyCourses;
+  const { courses: featuredAll } = useCourses({ featuredOnly: true, limit: 12 });
+  // A vitrine da Home deve conter apenas ofertas selecionadas e descrições úteis.
+  // Nunca alteramos ou excluímos os cursos do catálogo por esse filtro.
+  const featured = featuredAll.filter((course) => {
+    const description = (course.description ?? "").trim();
+    return course.title.trim().toLowerCase() !== "placas" && description.length >= 15 && !/^\d+\s*(h(?:s|oras?)?)\.?$/i.test(description);
+  }).slice(0, 6);
   const { value: home } = useSiteSection<HomeSettings>(SECTION_HOME, HOME_DEFAULTS);
   const stats = home.stats ?? HOME_DEFAULTS.stats;
   const differentials = home.differentials ?? HOME_DEFAULTS.differentials;
@@ -31,7 +35,7 @@ const Index = () => {
       <section className="relative min-h-[92vh] flex items-center overflow-hidden">
         <img
           src={home.hero_image_url || hero}
-          alt="Treinamento industrial Multplick com profissionais usando EPI dentro de uma planta industrial"
+          alt="Profissionais usando equipamentos de proteção em ambiente industrial"
           width={1920}
           height={1080}
           className="absolute inset-0 w-full h-full object-cover object-right"
@@ -101,7 +105,7 @@ const Index = () => {
 
             <div className="mt-8 flex flex-wrap gap-3 animate-fade-up opacity-0 [animation-fill-mode:forwards] [animation-delay:380ms]">
               <Button asChild size="lg" variant="hero" className="h-12 px-7 text-sm">
-                <Link to={home.hero_cta1_href}>{home.hero_cta1_label} <ArrowRight className="size-4" /></Link>
+                <Link to={home.hero_cta1_href}>{home.hero_cta1_href === "/empresas" && home.hero_cta1_label === "Solicitar Convênio" ? "Solicitar proposta corporativa" : home.hero_cta1_label} <ArrowRight className="size-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="silver" className="h-12 px-7 text-sm">
                 <Link to={home.hero_cta2_href}>{home.hero_cta2_label}</Link>
@@ -121,7 +125,7 @@ const Index = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[9px] font-bold tracking-widest uppercase text-primary-glow">Sou empresa</div>
-                    <div className="text-sm font-medium text-primary-foreground truncate">Convênios, NRs e In Company</div>
+                    <div className="text-sm font-medium text-primary-foreground truncate">Treinamentos, NRs e In Company</div>
                   </div>
                   <ArrowRight className="size-3.5 text-primary-foreground/50 ml-auto group-hover:translate-x-1 group-hover:text-primary-glow transition-smooth" />
                 </div>
@@ -212,6 +216,44 @@ const Index = () => {
         </div>
       </section>
 
+      {/* In company CTA */}
+      {home.show_incompany && (
+      <section className="py-24 bg-background">
+        <div className="container grid lg:grid-cols-2 gap-12 items-center">
+          <div className="relative">
+            <img src={inCompany} alt="Profissionais em capacitação técnica" loading="lazy" className="rounded-2xl shadow-elegant" />
+            <div className="absolute -bottom-6 -right-6 bg-card rounded-2xl p-6 shadow-elegant hidden md:block max-w-xs border border-border/60">
+              <div className="flex items-center gap-3">
+                <Users className="size-10 text-primary-glow" />
+                <div>
+                  <div className="font-bold text-primary">Turmas customizadas</div>
+                  <div className="text-xs text-muted-foreground">Conteúdo desenhado para sua operação</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <SectionHeader
+              eyebrow="Treinamentos In Company"
+              title="Levamos a capacitação até a sua empresa"
+              subtitle="Nossos professores acompanham sua equipe dentro da operação, com aulas práticas e teóricas, até a conclusão do treinamento."
+            />
+            <ul className="space-y-3 mb-8">
+              {["Atendimento nacional", "Conteúdo customizado por setor", "Certificados conforme o treinamento", "Acompanhamento pós-treinamento"].map((t) => (
+                <li key={t} className="flex items-start gap-3">
+                  <Award className="size-5 text-primary-glow mt-0.5" />
+                  <span className="text-foreground">{t}</span>
+                </li>
+              ))}
+            </ul>
+            <Button asChild size="lg" variant="hero">
+              <Link to="/in-company">Saiba mais sobre In Company <ArrowRight className="size-4" /></Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+      )}
+
       {/* SISTEC validation banner */}
       {home.show_sistec && (
       <section className="py-12 bg-background">
@@ -225,15 +267,13 @@ const Index = () => {
               </div>
               <div className="flex-1">
                 <span className="inline-block text-[11px] font-bold tracking-[0.3em] uppercase text-primary-glow mb-2">
-                  Validade Nacional · MEC
+                  Consulta oficial · SISTEC
                 </span>
                 <h2 className="text-2xl md:text-4xl font-bold leading-tight">
                   Valide o registro do aluno no SISTEC
                 </h2>
                 <p className="mt-3 text-primary-foreground/85 max-w-2xl text-base md:text-lg">
-                  Consulte gratuitamente diplomas e certificados emitidos pelas
-                  instituições parceiras Multplick diretamente no portal oficial do
-                  Ministério da Educação.
+                  Consulte gratuitamente a validade nacional de diplomas técnicos com registro no SISTEC, diretamente no portal oficial do Ministério da Educação.
                 </p>
               </div>
               <Button asChild size="lg" variant="silver" className="shrink-0 h-14 px-8 text-base shadow-elegant">
@@ -258,7 +298,7 @@ const Index = () => {
       {home.show_carrossel && <PromoCarousel />}
 
       {/* Featured courses */}
-      {home.show_destaques && (
+      {home.show_destaques && featured.length > 0 && (
       <section className="py-24 bg-secondary/40">
         <div className="container">
           <div className="flex items-end justify-between flex-wrap gap-6 mb-12">
@@ -269,44 +309,6 @@ const Index = () => {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featured.map((c) => <CourseCard key={c.id} course={c} />)}
-          </div>
-        </div>
-      </section>
-      )}
-
-      {/* In company CTA */}
-      {home.show_incompany && (
-      <section className="py-24 bg-background">
-        <div className="container grid lg:grid-cols-2 gap-12 items-center">
-          <div className="relative">
-            <img src={inCompany} alt="Treinamento in company da Multplick" loading="lazy" className="rounded-2xl shadow-elegant" />
-            <div className="absolute -bottom-6 -right-6 bg-card rounded-2xl p-6 shadow-elegant hidden md:block max-w-xs border border-border/60">
-              <div className="flex items-center gap-3">
-                <Users className="size-10 text-primary-glow" />
-                <div>
-                  <div className="font-bold text-primary">Turmas customizadas</div>
-                  <div className="text-xs text-muted-foreground">Conteúdo desenhado para sua operação</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div>
-            <SectionHeader
-              eyebrow="Treinamentos In Company"
-              title="Levamos a capacitação até a sua empresa"
-              subtitle="Nossos professores acompanham sua equipe dentro da operação, com aulas práticas e teóricas, até a conclusão do treinamento."
-            />
-            <ul className="space-y-3 mb-8">
-              {["Atendimento nacional", "Conteúdo customizado por setor", "Certificação reconhecida", "Acompanhamento pós-treinamento"].map((t) => (
-                <li key={t} className="flex items-start gap-3">
-                  <Award className="size-5 text-primary-glow mt-0.5" />
-                  <span className="text-foreground">{t}</span>
-                </li>
-              ))}
-            </ul>
-            <Button asChild size="lg" variant="hero">
-              <Link to="/in-company">Saiba mais sobre In Company <ArrowRight className="size-4" /></Link>
-            </Button>
           </div>
         </div>
       </section>

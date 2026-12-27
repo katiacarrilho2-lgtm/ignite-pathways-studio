@@ -20,6 +20,8 @@ export default function Loja() {
   const [banners, setBanners] = useState<StoreBanner[]>([]);
   const [cats, setCats] = useState<StoreCategory[]>([]);
   const [prods, setProds] = useState<StoreProduct[]>([]);
+  const [productStatus, setProductStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retry, setRetry] = useState(0);
   const [idx, setIdx] = useState(0);
   const [q, setQ] = useState(params.get("q") ?? "");
   const [proposta, setProposta] = useState(false);
@@ -32,12 +34,23 @@ export default function Loja() {
   useEffect(() => { captureOrigem(search); }, [search]);
   useEffect(() => {
     setSeo("Loja | Multplick Formação Profissional", "Cursos técnicos, profissionalizantes, EJA, graduação, pós e treinamentos corporativos. Escolha, pague online e comece.");
+    let active = true;
+    setProductStatus("loading");
     Promise.all([
       sb.from("store_banners").select("*").eq("ativo", true).order("ordem"),
       sb.from("store_categories").select("*").eq("ativo", true).order("ordem"),
       sb.from("store_products").select("*").eq("disponivel_loja", true).order("ordem").order("nome"),
-    ]).then(([b, c, p]: any[]) => { setBanners(b.data ?? []); setCats(c.data ?? []); setProds(p.data ?? []); });
-  }, []);
+    ]).then(([b, c, p]: any[]) => {
+      if (!active) return;
+      setBanners(b.data ?? []);
+      setCats(c.data ?? []);
+      setProds(p.data ?? []);
+      setProductStatus(p.error ? "error" : "ready");
+    }).catch(() => {
+      if (active) setProductStatus("error");
+    });
+    return () => { active = false; };
+  }, [retry]);
   useEffect(() => { if (banners.length < 2) return; const t = setInterval(() => setIdx((i) => (i + 1) % banners.length), 7000); return () => clearInterval(t); }, [banners.length]);
 
   const catName = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, c.nome])), [cats]);
@@ -128,10 +141,16 @@ export default function Loja() {
           </h2>
           {filtrando && <Button variant="ghost" onClick={() => { setQ(""); setParams(new URLSearchParams()); }}>Limpar filtros</Button>}
         </div>
-        {filtrados.length === 0 ? (
-          <div className="text-center py-14 bg-secondary/50 rounded-2xl">
-            <p className="text-muted-foreground mb-4">{prods.length === 0 ? "Em breve novos cursos disponíveis na loja." : "Nenhum curso encontrado com esses filtros."}</p>
-            <Button asChild className="h-12 bg-whatsapp hover:bg-whatsapp/90 text-primary-foreground"><a href={waLink(whats, "Olá, estou procurando um curso na loja Multplick.")} target="_blank" rel="noreferrer">Falar com um consultor</a></Button>
+        {productStatus === "loading" ? (
+          <div role="status" className="text-center py-14 bg-secondary/50 rounded-2xl text-muted-foreground">Carregando cursos…</div>
+        ) : productStatus === "error" || filtrados.length === 0 ? (
+          <div className="text-center py-14 bg-secondary/50 rounded-2xl px-4">
+            <p role="status" className="text-muted-foreground mb-4">{productStatus === "error" ? "Não foi possível carregar a loja agora. Você pode tentar novamente ou acessar nosso catálogo." : prods.length === 0 ? "Confira as opções de formação no nosso catálogo ou fale com a equipe Multplick." : "Nenhum curso encontrado com esses filtros."}</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {productStatus === "error" && <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>Tentar novamente</Button>}
+              <Button asChild variant="outline"><Link to="/cursos">Ver catálogo de cursos</Link></Button>
+              <Button asChild className="h-12 bg-whatsapp hover:bg-whatsapp/90 text-primary-foreground"><a href={waLink(whats, "Olá, estou procurando um curso na loja Multplick.")} target="_blank" rel="noopener noreferrer">Falar com um consultor</a></Button>
+            </div>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">

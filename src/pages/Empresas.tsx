@@ -60,14 +60,14 @@ const Empresas = () => {
   const form = (
     <section className="py-20 container">
       <form onSubmit={onSubmit} className="bg-card rounded-2xl p-8 shadow-elegant border border-border/60 space-y-4 max-w-3xl mx-auto">
-        <h3 className="text-2xl font-bold text-primary">Cadastre sua empresa</h3>
-        <p className="text-sm text-muted-foreground">Preencha o formulário e receba uma proposta personalizada.</p>
+        <h3 className="text-2xl font-bold text-primary">Solicite uma proposta de treinamento</h3>
+        <p className="text-sm text-muted-foreground">Informe a necessidade da sua equipe para receber uma proposta personalizada de treinamento, convênio educacional ou capacitação In Company.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div><Label htmlFor="empresa">Empresa</Label><Input id="empresa" name="empresa" required maxLength={120} /></div>
           <div><Label htmlFor="responsavel">Responsável</Label><Input id="responsavel" name="responsavel" required maxLength={120} /></div>
-          <div><Label htmlFor="telefone">Telefone</Label><Input id="telefone" name="telefone" required maxLength={20} /></div>
-          <div><Label htmlFor="email">E-mail</Label><Input id="email" name="email" type="email" required maxLength={160} /></div>
-          <div><Label htmlFor="funcionarios">Funcionários</Label><Input id="funcionarios" name="funcionarios" type="number" min={1} required /></div>
+          <div><Label htmlFor="telefone">Telefone</Label><Input id="telefone" name="telefone" type="tel" autoComplete="tel" required maxLength={20} /></div>
+          <div><Label htmlFor="email">E-mail</Label><Input id="email" name="email" type="email" autoComplete="email" required maxLength={160} /></div>
+          <div><Label htmlFor="funcionarios">Quantidade de participantes</Label><Input id="funcionarios" name="funcionarios" type="number" min={1} required /></div>
           <div><Label htmlFor="treinamento">Tipo de treinamento</Label><Input id="treinamento" name="treinamento" required maxLength={120} /></div>
         </div>
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>

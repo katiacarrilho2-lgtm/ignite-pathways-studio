@@ -11,7 +11,7 @@ import {
 const links = [
   { to: "/", label: "Início" },
   { to: "/eja", label: "EJA" },
-  { to: "/refrigeracao", label: "❄️ Refrigeração" },
+  { to: "/refrigeracao", label: "Refrigeração" },
   { to: "/sobre", label: "Sobre" },
   { to: "/cursos", label: "Cursos" },
   { to: "/loja", label: "Loja" },
@@ -28,10 +28,13 @@ const links = [
   { to: "/app", label: "Baixar app Multplick" },
 ];
 
-const coursePaths = ["/eja", "/curso-regular", "/curso-por-competencia", "/refrigeracao", "/cursos", "/unicorp"];
+const coursePaths = ["/cursos", "/loja", "/curso-regular", "/curso-por-competencia", "/eja", "/unicorp"];
+const mainPaths = ["/", "/empresas", "/refrigeracao"];
 const courseLinks = coursePaths.map((to) => links.find((link) => link.to === to)!);
-const mainLinks = links.filter((link) => ["/", "/eja", "/contato"].includes(link.to));
-const moreLinks = links.filter((link) => !coursePaths.includes(link.to) && !mainLinks.includes(link));
+const mainLinks = mainPaths.map((to) => links.find((link) => link.to === to)!);
+const moreLinks = links.filter((link) => !coursePaths.includes(link.to) && !mainPaths.includes(link.to) && link.to !== "/contato");
+const mobilePaths = ["/", "/empresas", "/in-company", "/refrigeracao", ...coursePaths, "/sobre", "/contato", "/licenciado", "/teste-vocacional", "/gerador-curriculo", "/blog", "/app"];
+const mobileLinks = mobilePaths.map((to) => links.find((link) => link.to === to)!);
 
 export const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -61,11 +64,11 @@ export const Navbar = () => {
           <img
             src={logo}
             alt="Multplick Formação Profissional"
-            className="h-14 md:h-16 w-auto transition-smooth drop-shadow-sm"
+            className="h-11 sm:h-14 md:h-16 max-w-[120px] sm:max-w-none object-contain w-auto transition-smooth drop-shadow-sm"
           />
         </Link>
-        <nav aria-label="Navegação principal" className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-2 xl:gap-4 px-4">
-          {mainLinks.filter((link) => link.to !== "/contato").map((l) => (
+        <nav aria-label="Navegação principal" className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-1 xl:gap-3 px-2">
+          {mainLinks.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
@@ -110,11 +113,11 @@ export const Navbar = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Button asChild size="sm" className="font-semibold shadow-card-soft">
             <Link to={areaHref}>
-              <GraduationCap className="size-4" /> Área do Aluno
+              <GraduationCap className="size-4" /> <span className="hidden sm:inline">Área do Aluno</span><span className="sm:hidden">Aluno</span>
             </Link>
           </Button>
           <Button asChild variant="hero" size="sm" className="hidden xl:inline-flex">
-            <Link to="/empresas">Convênio Empresarial</Link>
+            <Link to="/empresas">Solicitar proposta</Link>
           </Button>
           <button className="lg:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} aria-controls="site-mobile-menu">
             {open ? <X /> : <Menu />}
@@ -129,13 +132,13 @@ export const Navbar = () => {
                 <GraduationCap className="size-4" /> Área do Aluno
               </Link>
             </Button>
-            {links.map((l) => (
+            {mobileLinks.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === "/"} className="py-2 text-foreground font-medium">
                 {l.label}
               </NavLink>
             ))}
             <Button asChild variant="hero" className="mt-2 shrink-0">
-              <Link to="/empresas">Convênio Empresarial</Link>
+              <Link to="/empresas">Solicitar proposta</Link>
             </Button>
           </div>
         </div>
