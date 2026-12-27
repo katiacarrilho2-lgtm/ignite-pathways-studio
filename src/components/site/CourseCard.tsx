@@ -1,11 +1,10 @@
-import { ArrowRight, Clock, Copy, ExternalLink, FileText, Loader2, ShoppingCart } from "lucide-react";
+import { Clock, ExternalLink, FileText, Loader2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import type { DbCourse } from "@/hooks/useCourses";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { toast as sonner } from "sonner";
 import placeholder from "@/assets/course-tecnico.jpg";
 import { InstitutionBadge } from "./InstitutionBadge";
 
@@ -41,12 +40,6 @@ export const CourseCard = ({ course }: { course: DbCourse }) => {
       toast({ title: "Não foi possível iniciar o pagamento", description: e.message ?? "Tente novamente.", variant: "destructive" });
       setLoading(false);
     }
-  };
-
-  const copyMatriculaLink = async () => {
-    const url = `${window.location.origin}/matricula/${course.slug}`;
-    await navigator.clipboard.writeText(url);
-    sonner.success("Link da pré-matrícula copiado!");
   };
 
   return (
@@ -90,9 +83,6 @@ export const CourseCard = ({ course }: { course: DbCourse }) => {
             <Button asChild variant="outline" className="flex-1">
               <Link to={`/matricula/${course.slug}`}><FileText className="size-4" /> Pré-matrícula</Link>
             </Button>
-            <Button variant="outline" size="icon" onClick={copyMatriculaLink} title="Copiar link da pré-matrícula">
-              <Copy className="size-4" />
-            </Button>
           </div>
         </>
       ) : course.external_url ? (
@@ -106,9 +96,6 @@ export const CourseCard = ({ course }: { course: DbCourse }) => {
             <Button asChild variant="outline" className="flex-1">
               <Link to={`/matricula/${course.slug}`}><FileText className="size-4" /> Pré-matrícula</Link>
             </Button>
-            <Button variant="outline" size="icon" onClick={copyMatriculaLink} title="Copiar link da pré-matrícula">
-              <Copy className="size-4" />
-            </Button>
           </div>
         </>
       ) : (
@@ -117,9 +104,6 @@ export const CourseCard = ({ course }: { course: DbCourse }) => {
             <Link to={`/matricula/${course.slug}`}>
               <FileText className="size-4" /> Fazer pré-matrícula
             </Link>
-          </Button>
-          <Button variant="outline" className="w-full mt-2" onClick={copyMatriculaLink}>
-            <Copy className="size-4" /> Copiar link da pré-matrícula
           </Button>
         </>
       )}

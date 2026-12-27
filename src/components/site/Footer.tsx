@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Instagram, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import defaultLogo from "@/assets/multplick-logo.png";
 import { useSiteIdentity } from "./SiteTheme";
 
@@ -39,17 +39,16 @@ export const Footer = () => (
       <div>
         <h4 className="font-semibold mb-4">Contato</h4>
         <ul className="space-y-3 text-sm text-primary-foreground/80">
-          <li className="flex items-center gap-2"><Phone className="size-4" /> (18) 99684-1902</li>
-          <li className="flex items-center gap-2"><Mail className="size-4" /> contato@multplick.com.br</li>
+          <li><a href="tel:+5518996841902" className="flex items-center gap-2 hover:text-primary-foreground"><Phone className="size-4" /> (18) 99684-1902</a></li>
+          <li><a href="mailto:contato@multplick.com.br" className="flex items-center gap-2 hover:text-primary-foreground break-all"><Mail className="size-4 shrink-0" /> contato@multplick.com.br</a></li>
           <li className="flex items-center gap-2"><MapPin className="size-4" /> Brasil — atendimento nacional</li>
         </ul>
       </div>
       <div>
-        <h4 className="font-semibold mb-4">Redes sociais</h4>
+        <h4 className="font-semibold mb-4">Acompanhe e converse</h4>
         <div className="flex gap-3">
-          <a href="#" className="size-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition-smooth"><Instagram className="size-5" /></a>
-          <a href="#" className="size-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition-smooth"><Facebook className="size-5" /></a>
-          <a href="#" className="size-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition-smooth"><Linkedin className="size-5" /></a>
+          <a href="https://www.instagram.com/multplickfp/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da Multplick" className="size-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition-smooth"><Instagram className="size-5" /></a>
+          <a href="https://wa.me/5518996841902" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp da Multplick" className="size-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition-smooth"><MessageCircle className="size-5" /></a>
         </div>
       </div>
     </div>
