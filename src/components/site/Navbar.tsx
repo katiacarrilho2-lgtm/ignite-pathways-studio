@@ -108,7 +108,7 @@ export const Navbar = () => {
           <NavLink to="/contato" className="px-2 py-2 text-sm font-medium hover:text-primary-glow">Contato</NavLink>
         </nav>
         <div className="flex items-center gap-2 shrink-0">
-          <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex font-semibold shadow-card-soft">
+          <Button asChild size="sm" variant="gold" className="hidden sm:inline-flex font-semibold shadow-card-soft">
             <Link to="/app">
               <Smartphone className="size-4" /> Instalar o App
             </Link>
@@ -134,7 +134,7 @@ export const Navbar = () => {
                 <GraduationCap className="size-4" /> Área do Aluno
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="font-semibold shrink-0">
+            <Button asChild size="lg" variant="gold" className="font-semibold shrink-0">
               <Link to="/app">
                 <Smartphone className="size-4" /> Instalar o App
               </Link>
