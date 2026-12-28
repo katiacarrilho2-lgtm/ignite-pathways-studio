@@ -10,6 +10,7 @@ import inCompany from "@/assets/in-company.jpg";
 import { BrazilMap } from "@/components/site/BrazilMap";
 import { PromoCarousel } from "@/components/site/PromoCarousel";
 import { PartnersSection } from "@/components/site/PartnersSection";
+import TrainingCalendar from "@/components/site/TrainingCalendar";
 import { EjaConejapBanner } from "@/components/site/EjaConejapBanner";
 import { useSiteSection } from "@/hooks/useSiteSection";
 import { HOME_DEFAULTS, HomeSettings, SECTION_HOME } from "@/lib/siteSettings";
@@ -212,6 +213,8 @@ const Index = () => {
         </div>
       </section>
 
+      <TrainingCalendar />
+
       {/* SISTEC validation banner */}
       {home.show_sistec && (
       <section className="py-12 bg-background">
@@ -351,3 +354,4 @@ const Index = () => {
 };
 
 export default Index;
+

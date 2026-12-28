@@ -20,6 +20,9 @@ import {
   CERTIFICACAO_DEFAULTS, CertificacaoSettings,
 } from "@/lib/siteSettings";
 import { PageBlocksEditor } from "@/components/admin/PageBlocksEditor";
+import { TrainingCalendarEditor } from "@/components/admin/TrainingCalendarEditor";
+import { TrainingCalendarView } from "@/components/site/TrainingCalendar";
+import { CALENDAR_DEFAULTS, SECTION_CALENDAR, validateCalendar, type CalendarSettings } from "@/lib/trainingCalendar";
 
 const PAGE_PATHS: Record<PageKey, string> = {
   sobre: "/sobre", empresas: "/empresas", incompany: "/in-company",
@@ -34,6 +37,9 @@ const Inner = () => {
   const [tab, setTab] = useState("identidade");
   const [ident, setIdent] = useState<SectionState<IdentitySettings>>({ draft: IDENTITY_DEFAULTS, published: IDENTITY_DEFAULTS });
   const [home, setHome] = useState<SectionState<HomeSettings>>({ draft: HOME_DEFAULTS, published: HOME_DEFAULTS });
+  const [calendar, setCalendar] = useState<SectionState<CalendarSettings>>({ draft: CALENDAR_DEFAULTS, published: CALENDAR_DEFAULTS });
+  const [calendarPreview, setCalendarPreview] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState<PageKey>("sobre");
   const [pages, setPages] = useState<Record<PageKey, SectionState<PageSettings>>>(() =>
     Object.fromEntries(
@@ -43,7 +49,9 @@ const Inner = () => {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from("site_settings").select("section, draft, published");
+    const { data, error } = await supabase.from("site_settings").select("section, draft, published");
+    if (error) { setLoadError(true); setLoading(false); toast.error("Não foi possível carregar as configurações do site."); return; }
+    setLoadError(false);
     const rows = (data ?? []) as any[];
     const pick = <T,>(section: string, defaults: T): SectionState<T> => {
       const r = rows.find((x) => x.section === section);
@@ -52,6 +60,7 @@ const Inner = () => {
     };
     setIdent(pick(SECTION_IDENTITY, IDENTITY_DEFAULTS));
     setHome(pick(SECTION_HOME, HOME_DEFAULTS));
+    setCalendar(pick(SECTION_CALENDAR, CALENDAR_DEFAULTS));
     setPages(Object.fromEntries(
       (Object.keys(PAGE_DEFAULTS) as PageKey[]).map((k) => [k, pick(PAGE_SECTIONS[k], PAGE_DEFAULTS[k])])
     ) as Record<PageKey, SectionState<PageSettings>>);
@@ -61,11 +70,17 @@ const Inner = () => {
 
   const current = tab === "home"
     ? { section: SECTION_HOME, draft: home.draft as any, published: home.published as any }
+    : tab === "calendario"
+      ? { section: SECTION_CALENDAR, draft: calendar.draft as any, published: calendar.published as any }
     : tab === "paginas"
       ? { section: PAGE_SECTIONS[page], draft: pages[page].draft as any, published: pages[page].published as any }
       : { section: SECTION_IDENTITY, draft: ident.draft as any, published: ident.published as any };
 
   const save = async (alsoPublish: boolean) => {
+    if (alsoPublish && tab === "calendario") {
+      const error = validateCalendar(calendar.draft);
+      if (error) { toast.error(error); return; }
+    }
     setBusy(true);
     const payload: any = { section: current.section, draft: current.draft };
     if (alsoPublish) { payload.published = current.draft; payload.published_at = new Date().toISOString(); }
@@ -75,6 +90,7 @@ const Inner = () => {
     if (alsoPublish) {
       if (tab === "identidade") { setIdent((s) => ({ ...s, published: s.draft })); applyIdentity(ident.draft); }
       else if (tab === "home") setHome((s) => ({ ...s, published: s.draft }));
+      else if (tab === "calendario") setCalendar((s) => ({ ...s, published: current.draft }));
       else setPages((s) => ({ ...s, [page]: { ...s[page], published: s[page].draft } }));
       toast.success("Publicado no site.");
     } else {
@@ -85,6 +101,7 @@ const Inner = () => {
   const restore = async () => {
     if (tab === "identidade") setIdent((s) => ({ ...s, draft: s.published }));
     else if (tab === "home") setHome((s) => ({ ...s, draft: s.published }));
+    else if (tab === "calendario") setCalendar((s) => ({ ...s, draft: s.published }));
     else setPages((s) => ({ ...s, [page]: { ...s[page], draft: s[page].published } }));
     const { error } = await supabase
       .from("site_settings")
@@ -112,7 +129,9 @@ const Inner = () => {
 
   if (loading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
 
-  const editable = tab === "identidade" || tab === "home" || tab === "paginas";
+  if (loadError) return <div className="p-8 space-y-3"><p>Não foi possível carregar as configurações. Nenhuma alteração foi salva.</p><Button onClick={() => { setLoading(true); void load(); }}>Tentar novamente</Button></div>;
+
+  const editable = tab === "identidade" || tab === "home" || tab === "paginas" || tab === "calendario";
   const previewPath = tab === "paginas" ? PAGE_PATHS[page] : "/";
 
   return (
@@ -123,17 +142,18 @@ const Inner = () => {
           <p className="text-muted-foreground">Edite o site público da Multplick. Nada muda para o visitante até você publicar.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => window.open(`${previewPath}?preview=1`, "_blank")}><Eye className="size-4" /> Ver rascunho</Button>
+          <Button variant="outline" onClick={() => tab === "calendario" ? setCalendarPreview((show) => !show) : window.open(`${previewPath}?preview=1`, "_blank")}><Eye className="size-4" /> {tab === "calendario" && calendarPreview ? "Fechar prévia" : "Ver rascunho"}</Button>
           <Button variant="outline" onClick={restore} disabled={busy || !editable}><RotateCcw className="size-4" /> Descartar alterações</Button>
           <Button variant="outline" onClick={() => save(false)} disabled={busy || !editable}><Save className="size-4" /> Salvar rascunho</Button>
           <Button variant="hero" onClick={() => save(true)} disabled={busy || !editable}><Rocket className="size-4" /> Publicar</Button>
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(value) => { if (!busy) setTab(value); }}>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="identidade">Identidade</TabsTrigger>
           <TabsTrigger value="home">Página inicial</TabsTrigger>
+          <TabsTrigger value="calendario">Calendário de turmas</TabsTrigger>
           <TabsTrigger value="paginas">Páginas</TabsTrigger>
           <TabsTrigger value="menu">Menu e rodapé</TabsTrigger>
           <TabsTrigger value="contato">Contato e redes</TabsTrigger>
@@ -418,6 +438,11 @@ const Inner = () => {
           />
         </TabsContent>
 
+        <TabsContent value="calendario" className="mt-6 space-y-6">
+          {calendarPreview && <div className="rounded-xl border overflow-hidden"><p className="px-4 py-3 text-sm text-muted-foreground bg-secondary/50">Prévia do rascunho · os botões de inscrição são demonstrativos. {calendar.draft.enabled ? "A seção aparecerá ao publicar." : "A seção permanece oculta até ser ativada e publicada."}</p><TrainingCalendarView settings={calendar.draft} preview /></div>}
+          <TrainingCalendarEditor value={calendar.draft} onChange={(update) => setCalendar((previous) => ({ ...previous, draft: update(previous.draft) }))} onUpload={upload} busy={busy} />
+        </TabsContent>
+
         {["menu", "contato", "midia"].map((t) => (
           <TabsContent key={t} value={t} className="mt-6">
             <Card>
@@ -435,3 +460,4 @@ const Inner = () => {
 export default function AdminSiteConfig() {
   return <RequirePermission perm="manage_courses"><Inner /></RequirePermission>;
 }
+
