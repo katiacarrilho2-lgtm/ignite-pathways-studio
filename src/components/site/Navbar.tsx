@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Menu, X, GraduationCap, ChevronDown } from "lucide-react";
+import { Menu, X, GraduationCap, ChevronDown, Smartphone } from "lucide-react";
 import defaultLogo from "@/assets/multplick-logo.png";
 import { useSiteIdentity } from "./SiteTheme";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,11 @@ export const Navbar = () => {
           <NavLink to="/contato" className="px-2 py-2 text-sm font-medium hover:text-primary-glow">Contato</NavLink>
         </nav>
         <div className="flex items-center gap-2 shrink-0">
+          <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex font-semibold shadow-card-soft">
+            <Link to="/app">
+              <Smartphone className="size-4" /> Instalar o App
+            </Link>
+          </Button>
           <Button asChild size="sm" className="font-semibold shadow-card-soft">
             <Link to={areaHref}>
               <GraduationCap className="size-4" /> Área do Aluno
@@ -127,6 +132,11 @@ export const Navbar = () => {
             <Button asChild size="lg" className="font-semibold shrink-0">
               <Link to={areaHref}>
                 <GraduationCap className="size-4" /> Área do Aluno
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="font-semibold shrink-0">
+              <Link to="/app">
+                <Smartphone className="size-4" /> Instalar o App
               </Link>
             </Button>
             {links.map((l) => (
