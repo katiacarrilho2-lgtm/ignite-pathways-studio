@@ -13,7 +13,7 @@ import {
   RotateCw, Rows, Award, BookOpen, Loader2, ListTree, Download, ExternalLink, Paperclip, Link2, Radio,
   Wind, ShieldAlert, Ruler, Drill, Wrench, Flame, Droplet, Zap, Gauge, Youtube, Image as ImageIconLucide,
 } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { CourseTutorChat } from "@/components/aluno/CourseTutorChat";
 import { generateApostila } from "@/lib/apostila";
@@ -67,6 +67,8 @@ const CursoPlayer = () => {
   const [sections, setSections] = useState<Section[]>([]);
   const [progress, setProgress] = useState<Record<string, Progress>>({});
   const [currentId, setCurrentId] = useState<string | null>(null);
+  const [lessonMenuOpen, setLessonMenuOpen] = useState(false);
+  const lessonContentRef = useRef<HTMLElement>(null);
   const [loading, setLoading] = useState(true);
   const [downloadingApostila, setDownloadingApostila] = useState(false);
   const [finaleOpen, setFinaleOpen] = useState(false);
@@ -120,6 +122,11 @@ const CursoPlayer = () => {
   const allLessons = useMemo(() => sections.flatMap(s => s.lessons), [sections]);
   const currentIdx = allLessons.findIndex(l => l.id === currentId);
   const current = allLessons[currentIdx];
+
+  // Ao trocar de aula, começar pelo topo do conteúdo, inclusive no app instalado.
+  useEffect(() => {
+    if (lessonContentRef.current) lessonContentRef.current.scrollTop = 0;
+  }, [currentId]);
   const completedCount = allLessons.filter(l => progress[l.id]?.completed).length;
   const percent = allLessons.length ? Math.round((completedCount / allLessons.length) * 100) : 0;
 
@@ -157,8 +164,11 @@ const CursoPlayer = () => {
   const completedMap = Object.fromEntries(Object.entries(progress).map(([k, v]) => [k, !!v.completed]));
   const pickLesson = (id: string) => {
     const idx = allLessons.findIndex(l => l.id === id);
+    if (idx < 0) return;
     if (isTraining && !canOpenLesson(idx, allLessons, completedMap)) { toast.error("Seja aprovado no quiz atual para avançar."); return; }
     setCurrentId(id);
+    // O menu móvel é modal: fechá-lo no mesmo toque revela a aula selecionada.
+    setLessonMenuOpen(false);
   };
   const trainingBlocked = isTraining && currentIdx >= firstBlockingIndex(allLessons, completedMap);
   const onGraded = (lessonId: string, score: number) => {
@@ -253,16 +263,20 @@ const CursoPlayer = () => {
           {SidebarBody}
         </aside>
         <header className="md:hidden sticky top-0 z-40 flex items-center justify-between gap-2 px-3 h-14 bg-card border-b border-border">
-          <Sheet>
+          <Sheet open={lessonMenuOpen} onOpenChange={setLessonMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="sm"><ListTree className="size-4" /> Aulas</Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-80 overflow-y-auto bg-card border-border text-foreground">{SidebarBody}</SheetContent>
+            <SheetContent side="left" className="p-0 w-80 max-w-full overflow-y-auto bg-card border-border text-foreground data-[state=closed]:duration-150">
+              <SheetTitle className="sr-only">Aulas do curso</SheetTitle>
+              <SheetDescription className="sr-only">Toque em uma aula para abri-la.</SheetDescription>
+              {SidebarBody}
+            </SheetContent>
           </Sheet>
           <p className="font-medium text-sm truncate text-foreground flex-1 text-right">{course.title}</p>
         </header>
 
-        <main className="flex-1 overflow-y-auto min-w-0 bg-background">
+        <main ref={lessonContentRef} className="flex-1 overflow-y-auto min-w-0 bg-background">
           {courseboxUrl ? (
             <div className="h-full min-h-[720px] flex flex-col">
               <div className="p-4 sm:p-6 border-b border-border bg-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -370,8 +384,10 @@ const SectionList = ({
                   return (
                     <li key={l.id}>
                       <button
+                        type="button"
+                        aria-current={active ? "true" : undefined}
                         onClick={() => onPick(l.id)}
-                        className={`w-full flex items-start gap-3 px-4 py-2.5 text-left transition-colors ${
+                        className={`w-full flex items-start gap-3 px-4 py-2.5 text-left touch-manipulation transition-colors ${
                           active
                             ? "bg-primary/10 border-l-2 border-primary"
                             : "border-l-2 border-transparent hover:bg-muted/40"
