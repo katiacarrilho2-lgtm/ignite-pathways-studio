@@ -36,10 +36,36 @@ export interface StudentContractInput {
   escola_razao: string;
   escola_cnpj?: string | null;
   escola_endereco?: string | null;
+  escola_cep?: string | null;
   escola_cidade?: string | null;
   escola_uf?: string | null;
   representante_nome: string;
   representante_cargo: string;
+}
+
+export function validateContractCompany(d: Pick<StudentContractInput, "escola_razao" | "escola_cnpj" | "escola_endereco" | "escola_cidade" | "escola_uf" | "escola_cep" | "representante_nome" | "representante_cargo">) {
+  const fields = [
+    ["razão social", d.escola_razao], ["CNPJ", d.escola_cnpj], ["endereço comercial", d.escola_endereco],
+    ["cidade", d.escola_cidade], ["UF", d.escola_uf], ["CEP", d.escola_cep],
+    ["nome do representante", d.representante_nome], ["cargo do representante", d.representante_cargo],
+  ] as const;
+  const missing = fields.filter(([, value]) => !value?.trim()).map(([label]) => label);
+  if (missing.length) throw new Error(`Complete os dados em Configurações da empresa antes de gerar o contrato: ${missing.join(", ")}.`);
+  const cnpj = d.escola_cnpj!.trim().toUpperCase().replace(/[.\/\s-]/g, "");
+  if (!/^[A-Z0-9]{12}\d{2}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) throw new Error("Confira o CNPJ em Configurações da empresa.");
+  const digit = (base: string, weights: number[]) => {
+    const remainder = weights.reduce((sum, weight, i) => sum + (base.charCodeAt(i) - 48) * weight, 0) % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+  if (digit(cnpj, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) !== Number(cnpj[12]) || digit(cnpj, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) !== Number(cnpj[13])) throw new Error("O CNPJ cadastrado não é válido. Confira em Configurações da empresa.");
+  const cep = d.escola_cep!.trim().replace(/[\s-]/g, "");
+  if (!/^\d{8}$/.test(cep)) throw new Error("Informe um CEP válido em Configurações da empresa.");
+  return {
+    name: d.escola_razao.trim(),
+    cnpj: `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8, 12)}-${cnpj.slice(12)}`,
+    address: `${d.escola_endereco!.trim()}, ${d.escola_cidade!.trim()}/${d.escola_uf!.trim().toUpperCase()}, CEP ${cep.slice(0, 5)}-${cep.slice(5)}`,
+    representative: `${d.representante_nome.trim()}, ${d.representante_cargo.trim()}`,
+  };
 }
 
 const paragraph = (doc: jsPDF, text: string, y: number, opts?: { size?: number; bold?: boolean; align?: "justify" | "left"; color?: [number, number, number] }) => {
@@ -59,7 +85,7 @@ const ensure = (doc: jsPDF, y: number, need = 80) => {
   return y;
 };
 
-const addFooter = (doc: jsPDF, escola: string) => {
+const addFooter = (doc: jsPDF, escola: string, cnpj: string) => {
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
@@ -71,12 +97,14 @@ const addFooter = (doc: jsPDF, escola: string) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...GRAY);
-    doc.text(escola, 40, h - 22);
+    doc.text(`${escola} | CNPJ ${cnpj}`, 40, h - 22, { maxWidth: w - 130 });
     doc.text(`${i} / ${pages}`, w - 40, h - 22, { align: "right" });
   }
 };
 
 export const buildStudentContractPdf = (d: StudentContractInput): jsPDF => {
+  // Um contrato novo nunca deve sair com a identificação da contratada incompleta.
+  const company = validateContractCompany(d);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const today = new Date().toLocaleDateString("pt-BR");
@@ -105,7 +133,7 @@ export const buildStudentContractPdf = (d: StudentContractInput): jsPDF => {
   y = paragraph(doc, "Pelo presente instrumento particular, de um lado:", y, { align: "justify" });
   y += 6;
   y = paragraph(doc,
-    `CONTRATADA: ${d.escola_razao}${d.escola_cnpj ? ", inscrita no CNPJ sob o nº " + d.escola_cnpj : ""}${d.escola_endereco ? ", com sede em " + d.escola_endereco : ""}${d.escola_cidade ? ", " + d.escola_cidade : ""}${d.escola_uf ? "/" + d.escola_uf : ""}, neste ato representada por ${d.representante_nome}, ${d.representante_cargo}.`,
+    `CONTRATADA: ${company.name}, inscrita no CNPJ sob o nº ${company.cnpj}, com endereço comercial em ${company.address}, neste ato representada por ${company.representative}.`,
     y, { align: "justify" });
   y += 6;
   y = paragraph(doc,
@@ -117,7 +145,10 @@ export const buildStudentContractPdf = (d: StudentContractInput): jsPDF => {
 
   // ===== Cláusulas =====
   const clausula = (titulo: string, texto: string) => {
-    y = ensure(doc, y, 70);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10.5);
+    const lines = doc.splitTextToSize(texto, W - 80);
+    y = ensure(doc, y, Math.max(70, 14 + lines.length * 13.5 + 8));
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(...BLUE);
@@ -203,7 +234,7 @@ export const buildStudentContractPdf = (d: StudentContractInput): jsPDF => {
   }
 
   // ===== Assinaturas =====
-  y = ensure(doc, y + 10, 220);
+  y = ensure(doc, y + 10, 270);
   y = paragraph(doc,
     "E, por estarem assim justas e contratadas, as partes assinam o presente instrumento em 2 (duas) vias de igual teor e forma.",
     y, { align: "justify" });
@@ -228,20 +259,30 @@ export const buildStudentContractPdf = (d: StudentContractInput): jsPDF => {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(...BLUE);
-  doc.text(d.escola_razao, 40, y + 76, { maxWidth: colW });
+  const companyLines = doc.splitTextToSize(company.name, colW);
+  doc.text(companyLines, 40, y + 76);
+  let companyY = y + 76 + companyLines.length * 12;
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...GRAY);
-  doc.text(`${d.representante_nome} — ${d.representante_cargo}`, 40, y + 90, { maxWidth: colW });
-  doc.text("CONTRATADA", 40, y + 104);
+  doc.text(`CNPJ: ${company.cnpj}`, 40, companyY);
+  companyY += 14;
+  const repLines = doc.splitTextToSize(`${d.representante_nome} — ${d.representante_cargo}`, colW);
+  doc.text(repLines, 40, companyY);
+  doc.text("CONTRATADA", 40, companyY + repLines.length * 12 + 2);
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...BLUE);
-  doc.text(d.full_name, 40 + colW + 30, y + 76, { maxWidth: colW });
+  const studentLines = doc.splitTextToSize(d.full_name, colW);
+  doc.text(studentLines, 40 + colW + 30, y + 76);
+  let studentY = y + 76 + studentLines.length * 12;
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...GRAY);
-  if (d.cpf) doc.text(`CPF: ${d.cpf}`, 40 + colW + 30, y + 90);
-  doc.text("CONTRATANTE (ALUNO)", 40 + colW + 30, y + 104);
+  if (d.cpf) {
+    doc.text(`CPF: ${d.cpf}`, 40 + colW + 30, studentY);
+    studentY += 14;
+  }
+  doc.text("CONTRATANTE (ALUNO)", 40 + colW + 30, studentY);
 
-  addFooter(doc, d.escola_razao);
+  addFooter(doc, company.name, company.cnpj);
   return doc;
 };

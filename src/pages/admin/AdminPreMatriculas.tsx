@@ -508,11 +508,12 @@ const Inner = () => {
     }
     setGeneratingContract(true);
     try {
-      const { data: company } = await supabase.from("company_settings")
-        .select("razao_social, cnpj, endereco, cidade, uf, responsavel_nome, responsavel_cargo")
+      const { data: company, error: companyError } = await supabase.from("company_settings")
+        .select("razao_social, cnpj, endereco, cep, cidade, uf, responsavel_nome, responsavel_cargo")
         .eq("singleton", true).maybeSingle();
 
       const addrParts = [contractApp.street, contractApp.neighborhood].filter(Boolean).join(", ");
+      if (companyError || !company) throw new Error("Não foi possível consultar o cadastro da empresa. Confira Configurações da empresa antes de gerar o contrato.");
       const pdf = buildStudentContractPdf({
         full_name: contractApp.full_name,
         cpf: contractApp.cpf,
@@ -539,13 +540,14 @@ const Inner = () => {
         data_inicio: fmtBR(cDataInicio) || null,
         data_termino: fmtBR(cDataTermino) || null,
         observacoes: cObs || null,
-        escola_razao: company?.razao_social ?? "Multplick Educação Profissional e Corporativa",
+        escola_razao: company.razao_social ?? "",
         escola_cnpj: company?.cnpj ?? null,
-        escola_endereco: company?.endereco ?? null,
+        escola_endereco: company.endereco ?? null,
+        escola_cep: company.cep ?? null,
         escola_cidade: company?.cidade ?? null,
         escola_uf: company?.uf ?? null,
-        representante_nome: company?.responsavel_nome ?? "Kátia Joaquim",
-        representante_cargo: company?.responsavel_cargo ?? "Diretora Comercial",
+        representante_nome: company.responsavel_nome ?? "",
+        representante_cargo: company.responsavel_cargo ?? "",
       });
       const safe = contractApp.full_name.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 40);
       pdf.save(`Contrato_${safe}.pdf`);
