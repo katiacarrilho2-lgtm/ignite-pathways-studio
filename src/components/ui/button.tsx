@@ -17,7 +17,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         hero: "bg-primary-gradient text-primary-foreground shadow-elegant hover:shadow-glow hover:-translate-y-0.5 transition-smooth font-semibold",
         silver: "bg-silver-gradient text-primary border border-border hover:shadow-card-soft transition-smooth font-semibold",
-        gold: "bg-gold-gradient text-gold-foreground shadow-elegant hover:shadow-glow hover:-translate-y-0.5 transition-smooth font-semibold",
+        gold: "bg-gold-gradient text-gold-foreground hover:brightness-105 hover:-translate-y-0.5 transition-smooth font-semibold",
         whatsapp: "bg-whatsapp text-white hover:bg-whatsapp/90 shadow-elegant",
       },
       size: {
