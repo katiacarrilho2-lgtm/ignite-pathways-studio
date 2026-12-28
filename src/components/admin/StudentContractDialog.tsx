@@ -60,12 +60,13 @@ export function StudentContractDialog({
     if (!valorTotal.trim()) return toast.error("Informe o valor total.");
     setBusy(true);
     try {
-      const { data: company } = await supabase
+      const { data: company, error: companyError } = await supabase
         .from("company_settings")
-        .select("razao_social, cnpj, endereco, cidade, uf, responsavel_nome, responsavel_cargo")
+        .select("razao_social, cnpj, endereco, cep, cidade, uf, responsavel_nome, responsavel_cargo")
         .eq("singleton", true)
         .maybeSingle();
 
+      if (companyError || !company) throw new Error("Não foi possível consultar o cadastro da empresa. Confira Configurações da empresa antes de gerar o contrato.");
       const pdf = buildStudentContractPdf({
         full_name: student.full_name || "Aluno",
         cpf: student.cpf,
@@ -87,13 +88,14 @@ export function StudentContractDialog({
         data_inicio: fmtBR(dataInicio) || null,
         data_termino: fmtBR(dataTermino) || null,
         observacoes: obs || null,
-        escola_razao: company?.razao_social ?? "Multplick Educação Profissional e Corporativa",
+        escola_razao: company.razao_social ?? "",
         escola_cnpj: company?.cnpj ?? null,
-        escola_endereco: company?.endereco ?? null,
+        escola_endereco: company.endereco ?? null,
+        escola_cep: company.cep ?? null,
         escola_cidade: company?.cidade ?? null,
         escola_uf: company?.uf ?? null,
-        representante_nome: company?.responsavel_nome ?? "Kátia Joaquim",
-        representante_cargo: company?.responsavel_cargo ?? "Diretora Comercial",
+        representante_nome: company.responsavel_nome ?? "",
+        representante_cargo: company.responsavel_cargo ?? "",
       });
       const safe = (student.full_name || "aluno").replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 40);
       pdf.save(`Contrato_${safe}.pdf`);
