@@ -12,24 +12,44 @@ const cityDate = (city: CalendarCity) => {
   return dates.length ? formatCalendarDate(dates[0]) : "Datas em breve";
 };
 
+// Text saved in the editor stays plain text; only explicit **bold** spans are formatted.
+function CalendarRichText({ value }: { value: string }) {
+  return <div className="space-y-3 break-words">
+    {value.trim().split(/\n\s*\n/).map((paragraph, index) =>
+      <p key={index} className="whitespace-pre-line leading-relaxed">
+        {paragraph.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) =>
+          part.startsWith("**") && part.endsWith("**") && part.length > 4
+            ? <strong className="font-bold text-[#172e52]" key={i}>{part.slice(2, -2)}</strong>
+            : part
+        )}
+      </p>
+    )}
+  </div>;
+}
+
 export function CalendarCourseDetails({ entry }: { entry: CalendarEntry }) {
   const details = [
-    ["O que você vai aprender", entry.learning],
-    ["Cronograma", entry.schedule],
     ["Combo e benefícios", entry.combo],
+    ["Cronograma e metodologia", entry.schedule],
+    ["O que você vai aprender", entry.learning],
     ["Para quem é o curso", entry.audience],
   ];
-  return <div className="space-y-4 text-sm text-slate-600">
-    {entry.description && <p className="whitespace-pre-line break-words leading-relaxed">{entry.description}</p>}
-    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-      {entry.workload && <span><strong>Carga horária:</strong> {entry.workload}</span>}
-      {entry.modality && <span><strong>Modalidade:</strong> {entry.modality}</span>}
-      <span><strong>Data:</strong> {formatCalendarDate(entry.date) || "A definir"}</span>
-      {entry.time && <span><strong>Horário:</strong> {entry.time}</span>}
-      {entry.venue && <span><strong>Local:</strong> {entry.venue}</span>}
-      {entry.price && <span><strong>Investimento:</strong> {entry.price}</span>}
+  return <div className="space-y-5 text-sm text-slate-700">
+    {entry.description?.trim() && <CalendarRichText value={entry.description} />}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+      {entry.price && <div className="pb-3 border-b border-slate-200">
+        <p className="text-xs font-medium text-slate-600">Investimento</p>
+        <p className="font-bold text-lg sm:text-xl text-[#172e52]">{entry.price}</p>
+      </div>}
+      <div className="grid gap-x-5 gap-y-2 sm:grid-cols-2 text-sm">
+        {entry.workload && <span><strong className="text-[#172e52]">Carga horária:</strong> {entry.workload}</span>}
+        {entry.modality && <span><strong className="text-[#172e52]">Modalidade:</strong> {entry.modality}</span>}
+        <span><strong className="text-[#172e52]">Data:</strong> {formatCalendarDate(entry.date) || "A definir"}</span>
+        {entry.time && <span><strong className="text-[#172e52]">Horário:</strong> {entry.time}</span>}
+        {entry.venue && <span><strong className="text-[#172e52]">Local:</strong> {entry.venue}</span>}
+      </div>
     </div>
-    {details.map(([label, value]) => value?.trim() && <div key={label}><h3 className="font-semibold text-[#172e52] mb-1">{label}</h3><p className="whitespace-pre-line break-words">{value}</p></div>)}
+    {details.map(([label, value]) => value?.trim() && <div key={label} className="border-t border-slate-200 pt-4"><h3 className="font-bold text-base text-[#172e52] mb-3">{label}</h3><CalendarRichText value={value} /></div>)}
   </div>;
 }
 
