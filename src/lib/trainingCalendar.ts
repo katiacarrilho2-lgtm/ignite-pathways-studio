@@ -32,6 +32,13 @@ export type CalendarEntry = {
   image_url: string;
   registration_url: string;
   cta_label: string;
+  course_title?: string;
+  workload?: string;
+  modality?: string;
+  learning?: string;
+  schedule?: string;
+  combo?: string;
+  audience?: string;
 };
 
 export type CalendarSettings = {
@@ -50,6 +57,7 @@ export type CalendarSettings = {
 export const emptyEntry = (id: string): CalendarEntry => ({
   id, visible: true, city: "", state: "SP", date: "", time: "", venue: "", description: "",
   price: "", status: "planning", image_url: "", registration_url: "", cta_label: "",
+  course_title: "", workload: "", modality: "", learning: "", schedule: "", combo: "", audience: "",
 });
 
 export const CALENDAR_DEFAULTS: CalendarSettings = {
@@ -112,8 +120,6 @@ export function calendarAction(entry: CalendarEntry, settings: CalendarSettings)
 export function validateCalendar(settings: CalendarSettings): string | null {
   if (!settings.enabled) return null;
   if (!settings.title.trim()) return "Informe o título do calendário.";
-  if (settings.hero_image_url.trim() && !safeLink(settings.hero_image_url)) return "O endereço da imagem da capa não é válido.";
-  if (!/^\d{10,15}$/.test(settings.whatsapp.replace(/\D/g, ""))) return "Informe um WhatsApp válido, com o código do país.";
   for (const [index, e] of settings.entries.entries()) {
     if (!e.visible) continue;
     const name = e.city.trim() || `Turma ${index + 1}`;
@@ -121,8 +127,43 @@ export function validateCalendar(settings: CalendarSettings): string | null {
     if (!isStatus(e.status)) return `${name}: selecione uma situação válida.`;
     if (e.date && !formatCalendarDate(e.date)) return `${name}: informe uma data válida.`;
     if (["open", "confirmed"].includes(e.status) && !e.date) return `${name}: informe a data antes de confirmar ou abrir inscrições.`;
+    if (["open", "confirmed"].includes(e.status) && !e.course_title?.trim()) return `${name}: informe o nome do curso antes de confirmar ou abrir inscrições.`;
     if (e.registration_url.trim() && !safeLink(e.registration_url)) return `${name}: o endereço do botão não é válido.`;
     if (e.image_url.trim() && !safeLink(e.image_url)) return `${name}: o endereço da imagem não é válido.`;
   }
   return null;
+}
+
+export const CALENDAR_LEAD_SOURCE = "calendario-2027";
+export const cityKey = (city: string, state: string) =>
+  city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + state.toLowerCase();
+
+export type CalendarCity = { key: string; city: string; state: UF; entries: CalendarEntry[] };
+export function calendarCities(settings: CalendarSettings): CalendarCity[] {
+  const groups = new Map<string, CalendarCity>();
+  for (const entry of visibleEntries(settings)) {
+    const key = cityKey(entry.city, entry.state);
+    const existing = groups.get(key);
+    if (existing) existing.entries.push(entry);
+    else groups.set(key, { key, city: entry.city, state: entry.state, entries: [entry] });
+  }
+  return Array.from(groups.values());
+}
+export const calendarCityPath = (key: string) => "/calendario-2027/" + encodeURIComponent(key);
+export const calendarCourseTitle = (entry: CalendarEntry) => entry.course_title?.trim() || "Programação de cursos presenciais";
+export const calendarLeadPhone = (value: string) => {
+  let digits = value.replace(/\D/g, "");
+  if (digits.length === 12 || digits.length === 13) {
+    if (!digits.startsWith("55")) return "";
+    digits = digits.slice(2);
+  }
+  return /^\d{10,11}$/.test(digits) && !/^(\d)\1+$/.test(digits) ? digits : "";
+};
+export type CalendarLeadInfo = { entry_id: string; city: string; state: string; course: string; residence: string; interest: string; consent: boolean };
+export function readCalendarLead(message: string | null): CalendarLeadInfo | null {
+  try {
+    const value = JSON.parse(message || "");
+    if (typeof value !== "object" || !value || typeof value.entry_id !== "string" || typeof value.city !== "string" || typeof value.state !== "string" || typeof value.course !== "string" || value.consent !== true) return null;
+    return { entry_id: value.entry_id, city: value.city, state: value.state, course: value.course, residence: typeof value.residence === "string" ? value.residence : "", interest: typeof value.interest === "string" ? value.interest : "", consent: true };
+  } catch { return null; }
 }
