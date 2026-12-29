@@ -186,6 +186,7 @@ const Index = () => {
           </div>
         </div>
       </section>
+      <TrainingCalendar />
 
       {/* Differentials */}
       <section className="py-24 bg-background">
@@ -213,7 +214,6 @@ const Index = () => {
         </div>
       </section>
 
-      <TrainingCalendar />
 
       {/* SISTEC validation banner */}
       {home.show_sistec && (

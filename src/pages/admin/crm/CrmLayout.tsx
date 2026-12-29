@@ -15,9 +15,10 @@ const mkTabs = (base: string) => [
 ];
 
 export default function CrmLayout() {
-  const { isMaster } = useAuth();
+  const { isMaster, hasPermission } = useAuth();
   const base = usePortalBase();
   const tabs = mkTabs(base);
+  if (base === "/admin" && isMaster && hasPermission("manage_leads")) tabs.splice(1, 0, { to: "/admin/crm/calendario", label: "Calendário 2027", icon: Calendar, master: true });
   const canSeeEquipe = isMaster;
   return (
     <div className="flex flex-col min-h-full">
@@ -27,7 +28,7 @@ export default function CrmLayout() {
             <h1 className="text-2xl font-bold text-primary">CRM</h1>
             <p className="text-sm text-muted-foreground">Pipeline de vendas e atendimento</p>
           </div>
-          <nav className="flex gap-1 bg-secondary/60 p-1 rounded-lg">
+          <nav className="flex flex-wrap gap-1 bg-secondary/60 p-1 rounded-lg">
             {tabs.filter(t => !t.master || canSeeEquipe).map(t => (
               <NavLink key={t.to} to={t.to} end={t.end}
                 className={({isActive}) => `flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${isActive ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
