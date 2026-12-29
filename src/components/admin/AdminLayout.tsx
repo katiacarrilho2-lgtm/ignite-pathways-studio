@@ -13,6 +13,7 @@ import CrmUrgentAlerts from "@/pages/admin/crm/CrmUrgentAlerts";
 import HistoryNav from "@/components/admin/HistoryNav";
 import InternalMessageAlert from "@/components/admin/InternalMessageAlert";
 import CampaignLeadAlert from "@/components/admin/CampaignLeadAlert";
+import CalendarLeadAlert from "@/components/admin/CalendarLeadAlert";
 import AccountContextBanner from "@/components/admin/AccountContextBanner";
 import useCommercialAccounts from "@/hooks/useCommercialAccounts";
 import { ROOT_ACCOUNT_ID } from "@/lib/multiAccount";
@@ -197,6 +198,7 @@ const AdminLayoutInner = () => {
       <CrmUrgentAlerts />
       <InternalMessageAlert />
       <CampaignLeadAlert />
+      <CalendarLeadAlert />
     </div>
   );
 };
