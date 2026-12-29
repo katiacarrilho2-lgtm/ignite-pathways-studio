@@ -7,10 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  CALENDAR_DEFAULTS, STATUS_LABELS, UF_NAMES, emptyEntry, safeLink,
+  STATUS_LABELS, UF_NAMES, emptyEntry, safeLink,
   type CalendarEntry, type CalendarSettings, type CalendarStatus, type UF,
 } from "@/lib/trainingCalendar";
-import defaultPhoto from "@/assets/calendar-2027.webp";
 
 type Props = {
   value: CalendarSettings;
@@ -67,18 +66,13 @@ export function TrainingCalendarEditor({ value, onChange, onUpload, busy }: Prop
             <Label htmlFor="calendar-enabled">Exibir calendário na página inicial</Label>
           </div>
           <p className="text-sm text-muted-foreground">Edite à vontade. Salvar rascunho e visualizar não altera a versão pública. Use Publicar quando estiver pronto. Desative a seção e publique para ocultá-la.</p>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <PhotoField id="calendar-cover" value={value.hero_image_url} fallback={defaultPhoto} onChange={(hero_image_url) => patch({ hero_image_url })} onUpload={onUpload} busy={busy} />
-            <div className="space-y-3">
+          <div className="space-y-3">
               <Field id="calendar-eyebrow" label="Texto acima do título" value={value.eyebrow} onChange={(eyebrow) => patch({ eyebrow })} />
               <Field id="calendar-title-input" label="Título" value={value.title} onChange={(title) => patch({ title })} />
               <div className="space-y-1.5"><Label htmlFor="calendar-subtitle">Texto de apresentação</Label><Textarea id="calendar-subtitle" rows={3} value={value.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} /></div>
-              <Field id="calendar-hero-button" label="Texto do botão da capa" value={value.hero_cta_label} onChange={(hero_cta_label) => patch({ hero_cta_label })} />
-            </div>
           </div>
-          <Field id="calendar-region" label="Título da lista de cidades" value={value.region_heading} onChange={(region_heading) => patch({ region_heading })} />
           <div className="space-y-1.5"><Label htmlFor="calendar-planning-note">Avisos abaixo das turmas</Label><Textarea id="calendar-planning-note" rows={2} value={value.planning_note} onChange={(e) => patch({ planning_note: e.target.value })} /></div>
-          <Field id="calendar-whatsapp" label="WhatsApp padrão (código do país + DDD + número)" value={value.whatsapp} onChange={(whatsapp) => patch({ whatsapp })} placeholder={CALENDAR_DEFAULTS.whatsapp} />
+          <p className="text-sm text-muted-foreground">A home mostra somente as cidades e datas. Cada cidade abre uma página com todos os cursos cadastrados nela e pré-cadastro integrado ao CRM.</p>
         </CardContent>
       </Card>
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -113,12 +107,15 @@ export function TrainingCalendarEditor({ value, onChange, onUpload, busy }: Prop
                 <Field id={id + "-price"} label="Valor (opcional)" value={entry.price} onChange={(price) => set({ price })} placeholder="Ex.: R$ 899,90" />
               </div>
               <Field id={id + "-venue"} label="Local / endereço (opcional)" value={entry.venue} onChange={(venue) => set({ venue })} />
-              <div className="space-y-1.5"><Label htmlFor={id + "-description"}>Curso e detalhes (opcional)</Label><Textarea id={id + "-description"} rows={2} value={entry.description} onChange={(e) => set({ description: e.target.value })} /></div>
+              <Field id={id + "-course-title"} label="Nome do curso ou combo" value={entry.course_title || ""} onChange={(course_title) => set({ course_title })} placeholder="Deixe em branco para captar interesse geral na cidade" />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field id={id + "-button"} label="Texto do botão (opcional)" value={entry.cta_label} onChange={(cta_label) => set({ cta_label })} placeholder="Automático conforme situação" />
-                <Field id={id + "-registration"} label="Link de matrícula ou WhatsApp (opcional)" value={entry.registration_url} onChange={(registration_url) => set({ registration_url })} placeholder="Vazio = WhatsApp padrão" />
+                <Field id={id + "-workload"} label="Carga horária" value={entry.workload || ""} onChange={(workload) => set({ workload })} />
+                <Field id={id + "-modality"} label="Modalidade" value={entry.modality || ""} onChange={(modality) => set({ modality })} />
               </div>
-              {(entry.status === "sold_out" || entry.status === "closed") && <p className="text-xs text-muted-foreground">{entry.status === "sold_out" ? "Turmas esgotadas usam apenas o WhatsApp padrão para lista de espera, sem redirecionar a um checkout." : "Turmas encerradas não exibem botão de inscrição."}</p>}
+              <div className="space-y-1.5"><Label htmlFor={id + "-description"}>Apresentação do curso</Label><Textarea id={id + "-description"} rows={4} value={entry.description} onChange={(e) => set({ description: e.target.value })} /></div>
+              {([{ key: "learning", label: "O que o aluno vai aprender (grade curricular)" }, { key: "schedule", label: "Cronograma e etapas" }, { key: "combo", label: "Combo, bônus e benefícios" }, { key: "audience", label: "Público-alvo e pré-requisitos" }] as const).map(field => <div key={field.key} className="space-y-1.5"><Label htmlFor={id + "-" + field.key}>{field.label}</Label><Textarea id={id + "-" + field.key} rows={3} value={entry[field.key] || ""} onChange={e => set({ [field.key]: e.target.value })} /></div>)}
+              <Field id={id + "-button"} label="Texto do botão de interesse (opcional)" value={entry.cta_label} onChange={(cta_label) => set({ cta_label })} placeholder="Tenho interesse" />
+              <p className="text-xs text-muted-foreground">{entry.status === "closed" ? "Turma encerrada: o formulário é oculto." : "O botão abre o pré-cadastro. Os dados chegam no CRM – Calendário 2027."}</p>
               <PhotoField id={id + "-photo"} value={entry.image_url} onChange={(image_url) => set({ image_url })} onUpload={onUpload} busy={busy} />
             </CardContent>
           </Card>
