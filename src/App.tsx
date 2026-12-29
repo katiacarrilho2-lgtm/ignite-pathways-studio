@@ -4,6 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
+import CalendarCity from "./pages/CalendarCity.tsx";
+import CrmCalendar from "./pages/admin/crm/CrmCalendar.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Sobre from "./pages/Sobre.tsx";
 import Cursos from "./pages/Cursos.tsx";
@@ -163,6 +165,7 @@ const App = () => (
           <Routes>
             <Route element={<SiteLayout />}>
               <Route path="/" element={<Index />} />
+              <Route path="/calendario-2027/:cidade" element={<CalendarCity />} />
               <Route path="/sobre" element={<Sobre />} />
               <Route path="/cursos" element={<Cursos />} />
               <Route path="/curso-por-competencia" element={<CursoPorCompetencia />} />
@@ -338,6 +341,7 @@ const App = () => (
               </Route>
               <Route path="pre-matriculas" element={<AdminPreMatriculas />} />
               <Route path="crm" element={<CrmLayout />}>
+                <Route path="calendario" element={<CrmCalendar />} />
                 <Route index element={<CrmKanban />} />
                 <Route path="banco-leads" element={<LeadsBanco />} />
                 <Route path="agenda" element={<CrmAgenda />} />
