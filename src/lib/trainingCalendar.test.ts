@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CALENDAR_DEFAULTS, calendarAction, calendarStates, emptyEntry, formatCalendarDate, safeLink, validateCalendar, visibleEntries } from "./trainingCalendar";
+import { CALENDAR_DEFAULTS, calendarAction, calendarStates, emptyEntry, formatCalendarDate, safeLink, validateCalendar, visibleEntries, cityKey, calendarCities, calendarLeadPhone, readCalendarLead } from "./trainingCalendar";
 
 describe("calendário editável", () => {
   it("começa oculto, com cidades previstas mas nenhuma data fictícia", () => {
@@ -35,5 +35,25 @@ describe("calendário editável", () => {
     expect(validateCalendar(settings)).toBeNull();
     expect(validateCalendar({ ...settings, entries: [emptyEntry("new")] })).toContain("cidade");
     expect(validateCalendar({ ...settings, entries: [{ ...settings.entries[0], status: "open" }] })).toContain("data");
+  });
+});
+
+describe("agenda compacta e captação", () => {
+  it("agrupa cursos da mesma cidade e preserva cidades diferentes", () => {
+    const settings = {...CALENDAR_DEFAULTS, entries: [...CALENDAR_DEFAULTS.entries, {...CALENDAR_DEFAULTS.entries[0], id:"novo",course_title:"Combo"}]};
+    expect(calendarCities(settings)).toHaveLength(4);
+    expect(calendarCities(settings)[0].entries).toHaveLength(2);
+    expect(cityKey("São José do Rio Preto", "SP")).toBe("sao-jose-do-rio-preto-sp");
+  });
+  it("normaliza telefone e rejeita telefone inválido", () => {
+    expect(calendarLeadPhone("+55 (18) 99999-1234")).toBe("18999991234");
+    expect(calendarLeadPhone("00000000000")).toBe("");
+    expect(calendarLeadPhone("123")).toBe("");
+  });
+  it("lê o cadastro e rejeita mensagem inválida ou sem autorização", () => {
+    const info = {entry_id:"x",city:"Teste",state:"SP",course:"Curso",residence:"Teste",interest:"",consent:true};
+    expect(readCalendarLead(JSON.stringify(info))).toEqual(info);
+    expect(readCalendarLead("texto")).toBeNull();
+    expect(readCalendarLead(JSON.stringify({...info,consent:false}))).toBeNull();
   });
 });
