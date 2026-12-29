@@ -72,6 +72,7 @@ export function TrainingCalendarEditor({ value, onChange, onUpload, busy }: Prop
               <div className="space-y-1.5"><Label htmlFor="calendar-subtitle">Texto de apresentação</Label><Textarea id="calendar-subtitle" rows={3} value={value.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} /></div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="calendar-planning-note">Avisos abaixo das turmas</Label><Textarea id="calendar-planning-note" rows={2} value={value.planning_note} onChange={(e) => patch({ planning_note: e.target.value })} /></div>
+          <p className="text-xs text-muted-foreground">Para destacar uma palavra ou um tópico em negrito, escreva **texto** nos campos de apresentação, grade, cronograma, combo e público-alvo. Parágrafos separados por uma linha em branco ficam mais fáceis de ler.</p>
           <p className="text-sm text-muted-foreground">A home mostra somente as cidades e datas. Cada cidade abre uma página com todos os cursos cadastrados nela e pré-cadastro integrado ao CRM.</p>
         </CardContent>
       </Card>
