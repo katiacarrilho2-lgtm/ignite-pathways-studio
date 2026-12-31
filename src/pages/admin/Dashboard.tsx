@@ -25,6 +25,8 @@ export default function Dashboard() {
   const { activeAccountId, loading: loadingAccounts } = useCommercialAccounts();
   const canSee = isMaster || roles.includes("admin");
   const [loading, setLoading] = useState(true);
+  const [corporate, setCorporate] = useState<{ rows: any[]; companies: any[]; contracts: any[]; invoices: any[] } | null>(null);
+  const [corporateError, setCorporateError] = useState(false);
   const [k, setK] = useState<Record<string, number>>({});
 
   /** No Portal do Polo todas as consultas ficam presas ao account_id da unidade. */
@@ -59,6 +61,17 @@ export default function Dashboard() {
     const presentes = new Set((presencas as any[]).map(p => p.user_id)).size;
 
     setK({ novosLeads, semResposta, matriculas, recebimentos, vencidas, turmasHoje, presentes, propostas, empresas });
+    if (!isPolo) {
+      const db = supabase as any;
+      const results = await Promise.all([
+        db.from("corp_propostas").select("id,empresa_id,titulo,status,valor_cents,enviada_em,validade_em").order("created_at", { ascending: false }),
+        db.from("corp_empresas").select("id,razao_social,proxima_acao_em,estagio,valor_negociacao_cents"),
+        db.from("corp_contratos").select("id,status,proposta_id,valor_cents"),
+        db.from("corp_faturamento").select("status,valor_cents,pago_em,contrato_id"),
+      ]);
+      setCorporateError(results.some((r: any) => !!r.error));
+      setCorporate(results.some((r: any) => !!r.error) ? null : { rows: results[0].data || [], companies: results[1].data || [], contracts: results[2].data || [], invoices: results[3].data || [] });
+    } else { setCorporate(null); setCorporateError(false); }
     setLoading(false);
   };
 
@@ -72,8 +85,8 @@ export default function Dashboard() {
     { key: "vencidas", label: "Parcelas vencidas", value: k.vencidas ?? 0, icon: AlertTriangle, to: `${base}/relatorios/pagamentos`, tone: "text-destructive bg-destructive/10" },
     { key: "turmasHoje", label: "Turmas hoje", value: k.turmasHoje ?? 0, icon: Users2, to: `${base}/turmas`, tone: "text-primary bg-primary/10" },
     { key: "presentes", label: "Alunos presentes", value: k.presentes ?? 0, icon: UserCheck, to: `${base}/andamento`, tone: "text-sky-600 bg-sky-500/10" },
-    { key: "propostas", label: "Propostas abertas", value: k.propostas ?? 0, icon: ClipboardList, to: `${base}/pre-matriculas`, tone: "text-violet-600 bg-violet-500/10" },
-    { key: "empresas", label: "Empresas para retornar", value: k.empresas ?? 0, icon: Building2, to: `${base}/crm/agenda`, tone: "text-orange-600 bg-orange-500/10" },
+    { key: "propostas", label: "Pré-matrículas pendentes", value: k.propostas ?? 0, icon: ClipboardList, to: `${base}/pre-matriculas`, tone: "text-violet-600 bg-violet-500/10" },
+    { key: "empresas", label: "Compromissos comerciais hoje", value: k.empresas ?? 0, icon: Building2, to: `${base}/crm/agenda`, tone: "text-orange-600 bg-orange-500/10" },
   ];
 
   // KPIs corporativos são exclusivos da Matriz.
@@ -119,6 +132,32 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {!isPolo && <Card><CardContent className="p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-lg font-semibold">Gestão Corporativa B2B</h2>
+          <Button asChild variant="outline" size="sm"><Link to="/admin/corporativo/crm">Abrir CRM Corporativo</Link></Button>
+        </div>
+        {corporateError ? <p className="text-sm text-destructive">Não foi possível consultar os dados corporativos. Atualize o painel.</p> : !corporate ? <p className="text-sm text-muted-foreground">Carregando dados corporativos...</p> : <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Propostas abertas", corporate.rows.filter(p => ["aberta","enviada"].includes(p.status)).length],
+              ["Valor das propostas abertas", brl(corporate.rows.filter(p => ["aberta","enviada"].includes(p.status)).reduce((s,p) => s + (p.valor_cents || 0),0))],
+              ["Contratos ativos", corporate.contracts.filter(c => c.status === "ativo").length],
+              ["A receber", brl(corporate.invoices.filter(f => ["pendente","vencido"].includes(f.status)).reduce((s,f) => s + (f.valor_cents || 0),0))]
+            ].map(([label,value]) => <div key={String(label)} className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="text-xl font-bold">{value}</div></div>)}
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-medium">Propostas registradas</h3>
+            {corporate.rows.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma proposta registrada. Cadastre a proposta no CRM.</p>}
+            {corporate.rows.map(p => { const contract = corporate.contracts.find(c => c.proposta_id === p.id); const invoices = corporate.invoices.filter(f => f.contrato_id === contract?.id && f.status !== "cancelado"); const status = contract ? contract.status === "cancelado" ? "Contrato cancelado" : contract.status === "encerrado" ? invoices.length > 0 && invoices.every(f => f.status === "pago") && invoices.reduce((s,f)=>s+f.valor_cents,0) === contract.valor_cents ? "Finalizada e quitada" : "Serviço finalizado" : "Contratada" : ({aberta:"Em elaboração",enviada:"Enviada",ganha:"Aprovada",perdida:"Recusada"} as Record<string,string>)[p.status] || p.status; return <Link key={p.id} to="/admin/corporativo/crm?aba=propostas" className="block rounded-lg border p-3 hover:bg-muted/50">
+              <div className="flex flex-wrap justify-between gap-2"><strong>{corporate.companies.find(e => e.id === p.empresa_id)?.razao_social || "Empresa não vinculada"}</strong><span>{brl(p.valor_cents || 0)}</span></div>
+              <div className="text-sm">{p.titulo}</div>
+              <div className="text-xs text-muted-foreground">{status}{p.validade_em ? " · Validade: " + p.validade_em : ""}</div>
+            </Link>})}
+          </div>
+        </>}
+      </CardContent></Card>}
 
       <Tabs defaultValue="agenda" className="space-y-4">
         <TabsList>
