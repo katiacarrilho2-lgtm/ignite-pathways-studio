@@ -4,8 +4,7 @@ import {
   LayoutDashboard, CalendarDays, Kanban, Inbox, ClipboardList, Share2, Users2,
   CalendarCheck, AlertTriangle, DollarSign, FileBarChart, Users, Link as LinkIcon,
   MessageSquare, LifeBuoy, Trophy, Building2, Boxes, Inbox as InboxIcon, FolderLock,
-  Menu, LogOut, ExternalLink, Eye, X, Image as ImageIcon,
-} from "lucide-react";
+  Menu, LogOut, ExternalLink, Eye, X, Image as ImageIcon, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth, Permission } from "@/hooks/useAuth";
@@ -39,6 +38,7 @@ const groups: Group[] = [
     title: "Gestão acadêmica",
     items: [
       { to: "/polo/turmas", label: "Turmas", icon: Users2, mod: "mod_turmas" },
+      { to: "/polo/pacotes", label: "Pacotes", icon: Package, mod: "mod_cursos" },
       { to: "/polo/chamada", label: "Lista de Chamada", icon: CalendarCheck, mod: "mod_frequencia" },
       { to: "/polo/pedagogico/ocorrencias", label: "Pedagogia", icon: AlertTriangle, mod: "mod_pedagogia" },
     ],

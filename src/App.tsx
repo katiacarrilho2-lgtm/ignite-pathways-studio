@@ -242,6 +242,7 @@ const App = () => (
               <Route path="afiliados" element={<AdminAfiliados />} />
               <Route path="meu-afiliado" element={<AlunoAfiliado />} />
               <Route path="turmas" element={<AdminTurmas />} />
+              <Route path="pacotes" element={<AdminPacotes />} />
               <Route path="chamada" element={<AdminChamada />} />
               <Route path="pedagogico/ocorrencias" element={<AdminOcorrencias />} />
               <Route path="alunos" element={<AdminAlunos />} />
