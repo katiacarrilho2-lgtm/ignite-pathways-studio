@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AdminChamada from "./AdminChamada";
 const writes = vi.hoisted(() => ({ update: vi.fn(), attendance: vi.fn() }));
+vi.mock("@/components/admin/ChamadaFolhaDialog", () => ({ ChamadaFolhaDialog: () => null }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "professor-test" } }) }));
 vi.mock("@/components/admin/AdminLayout", () => ({ RequirePermission: ({ children }: any) => children }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));

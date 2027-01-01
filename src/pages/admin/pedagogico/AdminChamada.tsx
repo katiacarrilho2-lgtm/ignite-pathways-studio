@@ -14,6 +14,7 @@ import { RequirePermission } from "@/components/admin/AdminLayout";
 import { logAudit } from "@/lib/audit";
 import { gerarChamadaPdf } from "@/lib/chamadaPdf";
 import { useRef } from "react";
+import { ChamadaFolhaDialog } from "@/components/admin/ChamadaFolhaDialog";
 
 type Turma = { id: string; nome: string };
 type Sessao = { id: string; turma_id: string; data: string; titulo: string | null; classroom_id: string | null; observacoes: string | null };
@@ -37,6 +38,7 @@ const Inner = () => {
   const [saving, setSaving] = useState(false);
   const [professor, setProfessor] = useState("");
   const [loadedKey, setLoadedKey] = useState("");
+  const [folhaOpen, setFolhaOpen] = useState(false);
   const reqRef = useRef(0);
 
   useEffect(() => {
@@ -172,6 +174,7 @@ const Inner = () => {
             {sessao && <Badge>Chamada já iniciada</Badge>}
             <div className="ml-auto flex gap-2">
               <Button variant="outline" size="sm" onClick={exportar} disabled={!alunos.length}><Download className="size-4" /> CSV</Button>
+              <Button variant="outline" size="sm" onClick={() => setFolhaOpen(true)}><Download className="size-4" /> Baixar lista de chamada</Button>
               <Button variant="outline" size="sm" onClick={baixarPdf} disabled={loadedKey !== `${turmaId}|${data}`}><Download className="size-4" /> Baixar lista de chamada PDF</Button>
               <Button size="sm" onClick={salvar} disabled={saving}><Save className="size-4" /> {saving ? "Salvando…" : "Salvar chamada"}</Button>
             </div>
@@ -192,6 +195,7 @@ const Inner = () => {
           </div>
         </div>
       )}
+      <ChamadaFolhaDialog turmaId={turmaId || null} open={folhaOpen} onOpenChange={setFolhaOpen} defaultDate={data} defaultProfessor={professor} />
       {!turmaId && <p className="text-sm text-muted-foreground">Selecione uma turma para iniciar a chamada.</p>}
     </div>
   );

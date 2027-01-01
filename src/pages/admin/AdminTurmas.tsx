@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Users2, Pencil, UserPlus, X } from "lucide-react";
+import { Plus, Trash2, Users2, Pencil, UserPlus, X, Download } from "lucide-react";
+import { ChamadaFolhaDialog } from "@/components/admin/ChamadaFolhaDialog";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
@@ -32,6 +33,7 @@ const Inner = () => {
   const [candidatos, setCandidatos] = useState<Array<{ user_id: string; nome: string; email: string | null }>>([]);
   const [novoAlunoId, setNovoAlunoId] = useState<string>("");
   const [buscaAluno, setBuscaAluno] = useState("");
+  const [folhaTurmaId, setFolhaTurmaId] = useState<string | null>(null);
 
   const load = async () => {
     const [{ data: ts }, { data: cs }, { data: tas }] = await Promise.all([
@@ -179,6 +181,9 @@ const Inner = () => {
             <div className="text-sm flex items-center gap-2 text-muted-foreground">
               <Users2 className="size-4" /> {t.alunos} / {t.capacidade} alunos
             </div>
+            <Button size="sm" variant="outline" onClick={() => setFolhaTurmaId(t.id)}>
+              <Download className="size-4" /> Baixar lista de chamada
+            </Button>
             {(t.data_inicio || t.data_fim) && (
               <p className="text-xs text-muted-foreground">
                 {t.data_inicio && `Início: ${new Date(t.data_inicio).toLocaleDateString("pt-BR")}`}
@@ -190,6 +195,8 @@ const Inner = () => {
         ))}
         {turmas.length === 0 && <p className="text-muted-foreground col-span-full text-center p-8">Nenhuma turma criada.</p>}
       </div>
+
+      <ChamadaFolhaDialog turmaId={folhaTurmaId} open={!!folhaTurmaId} onOpenChange={(o) => { if (!o) setFolhaTurmaId(null); }} />
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
         <DialogContent>

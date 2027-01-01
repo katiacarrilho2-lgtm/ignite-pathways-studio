@@ -137,3 +137,7 @@
 - [x] Três tabelas novas com acesso só da equipe por unidade; liberação atômica pelo servidor (sem duplicar matrículas, só pacotes ativos).
 - [x] Página /admin/pacotes (lista, formulário com busca por categoria e selo "não publicado") e botão "Liberar pacote" na aba Cursos da ficha do aluno.
 - [x] 74 testes e compilação aprovados; telas e liberação com login real não verificadas (sem sessão da proprietária).
+- [x] Página Pacotes também no painel das unidades (achado da revisão); republicado junto com a folha de chamada.
+
+## Lista de chamada para baixar (folha imprimível)
+- [x] Ação "Baixar lista de chamada" em Turmas e na Lista de Chamada, com tela de preparação e folha A4 para imprimir; 78 testes aprovados; impressão real em papel e login real não verificados.
