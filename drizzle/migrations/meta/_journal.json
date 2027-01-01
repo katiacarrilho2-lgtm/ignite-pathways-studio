@@ -344,6 +344,20 @@
       "when": 1798830874312,
       "tag": "0048_crm_bolsa_aluno",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798837984043,
+      "tag": "0049_contador_permission_value",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798838138441,
+      "tag": "0050_contador_access_and_activity_log",
+      "breakpoints": true
     }
   ]
 }

@@ -41,6 +41,37 @@ export type Database = {
           },
         ]
       }
+      activity_log: {
+        Row: {
+          acao: string
+          account_id: string
+          created_at: string
+          detalhes: string | null
+          id: string
+          user_id: string
+          user_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          account_id?: string
+          created_at?: string
+          detalhes?: string | null
+          id?: string
+          user_id: string
+          user_name?: string | null
+        }
+        Update: {
+          acao?: string
+          account_id?: string
+          created_at?: string
+          detalhes?: string | null
+          id?: string
+          user_id?: string
+          user_name?: string | null
+        }
+        Relationships: []
+      }
       admin_tasks: {
         Row: {
           account_id: string | null
@@ -6560,6 +6591,22 @@ export type Database = {
           rbt12_cents: number
         }[]
       }
+      contador_financeiro_alunos: {
+        Args: { _enrollment_ids: string[] }
+        Returns: {
+          course_title: string
+          enrollment_id: string
+          student_name: string
+        }[]
+      }
+      contador_log: {
+        Args: { _acao: string; _detalhes: string }
+        Returns: undefined
+      }
+      contador_registrar_atividade: {
+        Args: { _acao: string; _detalhes?: string }
+        Returns: undefined
+      }
       crm_can_manage_all: { Args: { _uid: string }; Returns: boolean }
       current_account_id: { Args: Record<PropertyKey, never>; Returns: string }
       enrollment_mp_confirm: {
@@ -6616,6 +6663,7 @@ export type Database = {
         Args: { _promo_code: string; _seller_id: string; _uid: string }
         Returns: boolean
       }
+      is_contador: { Args: { _user_id: string }; Returns: boolean }
       is_conv_participant: {
         Args: { _conv: string; _uid: string }
         Returns: boolean
@@ -6963,6 +7011,7 @@ export type Database = {
         | "mod_auditoria"
         | "mod_departamentos"
         | "manage_vault"
+        | "acesso_contador"
       app_role: "super_admin" | "admin" | "editor" | "viewer" | "certificadora"
       crm_event_type:
         | "anotacao"
@@ -7158,6 +7207,7 @@ export const Constants = {
         "mod_auditoria",
         "mod_departamentos",
         "manage_vault",
+        "acesso_contador",
       ],
       app_role: ["super_admin", "admin", "editor", "viewer", "certificadora"],
       crm_event_type: [

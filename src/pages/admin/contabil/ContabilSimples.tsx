@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RequirePermission } from "@/components/admin/AdminLayout";
+import { useAuth } from "@/hooks/useAuth";
 import { ContabilShell } from "@/components/admin/contabil/ContabilShell";
 import { ContabilDocFolder } from "@/components/admin/contabil/ContabilDocFolder";
 import { parseAliquota, provisaoDasCents, proximoVencimentoDas } from "@/lib/contabil";
 import { brl } from "@/lib/store";
 
 const Inner = () => {
+  const { isContador } = useAuth();
   const queryClient = useQueryClient();
   const [aliquotaStr, setAliquotaStr] = useState("");
 
@@ -66,12 +68,12 @@ const Inner = () => {
         <Info className="size-5 shrink-0 text-gold" /> Estimativa gerencial — a apuração oficial é do contador.
       </div>
 
-      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); salvar.mutate(); }}>
+      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); if (!isContador) salvar.mutate(); }}>
         <div>
           <Label htmlFor="simples-aliquota">Alíquota efetiva do Simples (%)</Label>
-          <Input id="simples-aliquota" className="w-40" inputMode="decimal" placeholder="ex: 6,5" value={aliquotaStr} disabled={config.isLoading} onChange={e => setAliquotaStr(e.target.value)} />
+          <Input id="simples-aliquota" className="w-40" inputMode="decimal" placeholder="ex: 6,5" value={aliquotaStr} disabled={config.isLoading || isContador} onChange={e => setAliquotaStr(e.target.value)} />
         </div>
-        <Button type="submit" disabled={salvar.isPending || config.isLoading}>{salvar.isPending ? "Salvando…" : "Salvar alíquota"}</Button>
+        {!isContador && <Button type="submit" disabled={salvar.isPending || config.isLoading}>{salvar.isPending ? "Salvando…" : "Salvar alíquota"}</Button>}
         {config.isError && <p className="text-sm text-destructive">Não foi possível carregar a alíquota.</p>}
       </form>
 

@@ -5,6 +5,9 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { RequirePermission } from "@/components/admin/AdminLayout";
+import { useAuth } from "@/hooks/useAuth";
+import { ContadorAtividade } from "@/components/admin/contabil/ContadorAtividade";
+import { contadorPodeAbrir } from "@/lib/contador";
 import { CertidoesAlertas } from "@/components/admin/contabil/ContabilShell";
 import { useFolderCount } from "@/components/admin/contabil/ContabilFolderTabs";
 import { folderLabel, type ContabilCategoria } from "@/lib/contabil";
@@ -36,6 +39,10 @@ const PastaLink = ({ categoria }: { categoria: ContabilCategoria }) => {
 };
 
 const Inner = () => {
+  const { isContador, isSuperAdmin, roles } = useAuth();
+  // O contador só recebe os cartões das áreas liberadas para ele.
+  const cards = isContador ? CARDS.filter(c => contadorPodeAbrir(c.to)) : CARDS;
+  const verAtividade = !!isSuperAdmin || (roles ?? []).includes("admin");
   const links = useQuery({
     queryKey: ["contabil-links"],
     queryFn: async () => {
@@ -58,7 +65,7 @@ const Inner = () => {
       <CertidoesAlertas />
 
       <nav aria-label="Áreas da central" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {CARDS.map((c, i) => (
+        {cards.map((c, i) => (
           <Link key={c.title} to={c.to} className="group flex min-h-[150px] flex-col rounded-xl border border-border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary-glow/60 focus:outline-none focus:ring-2 focus:ring-ring">
             <span className={`inline-flex size-12 items-center justify-center rounded-xl ${i % 2 === 0 ? "bg-primary-glow/10 text-primary-glow" : "bg-fiscal/10 text-fiscal"}`}>
               <c.icon className="size-6" />
@@ -76,6 +83,8 @@ const Inner = () => {
           {OUTRAS_PASTAS.map(p => <PastaLink key={p} categoria={p} />)}
         </div>
       </section>
+
+      {verAtividade && <ContadorAtividade />}
 
       <section aria-label="Links rápidos" className="space-y-3 border-t border-border pt-5">
         <h2 className="text-lg font-semibold text-primary">Links rápidos</h2>

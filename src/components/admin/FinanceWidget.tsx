@@ -221,7 +221,7 @@ type Filter = "todos" | "pagas" | "debito";
 const matchFilter = (e: Entry, f: Filter) =>
   f === "todos" ? true : f === "pagas" ? !!e.paid_at : !e.paid_at;
 
-function KindCard({ kind, entries, reload, ym, filter }: { kind: Kind; entries: Entry[]; reload: () => void; ym: string; filter: Filter }) {
+function KindCard({ kind, entries, reload, ym, filter, readOnly = false }: { kind: Kind; entries: Entry[]; reload: () => void; ym: string; filter: Filter; readOnly?: boolean }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
 
@@ -266,13 +266,13 @@ function KindCard({ kind, entries, reload, ym, filter }: { kind: Kind; entries: 
           <Icon className={`size-5 ${accentColor}`} />
           <h3 className="font-semibold text-foreground">Contas a {isPagar ? "Pagar" : "Receber"}</h3>
         </div>
-        <Dialog open={dialogOpen && !editing} onOpenChange={(v) => { setDialogOpen(v); if (!v) setEditing(null); }}>
+        {!readOnly && <Dialog open={dialogOpen && !editing} onOpenChange={(v) => { setDialogOpen(v); if (!v) setEditing(null); }}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" onClick={() => { setEditing(null); setDialogOpen(true); }}>
               <Plus className="size-4 mr-1" /> Nova
             </Button>
           </DialogTrigger>
-        </Dialog>
+        </Dialog>}
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-xs mb-4">
@@ -327,7 +327,7 @@ function KindCard({ kind, entries, reload, ym, filter }: { kind: Kind; entries: 
                     <span className={`inline-block text-xs px-2 py-0.5 rounded-md border ${statusStyles[st]}`}>{statusLabel[st]}</span>
                   </td>
                   <td className="p-2">
-                    <div className="flex justify-end gap-1">
+                    {!readOnly && <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" className="size-7" title={e.paid_at ? "Reabrir" : "Baixar"} onClick={() => togglePaid(e)}>
                         {e.paid_at ? <RotateCcw className="size-4" /> : <CheckCircle2 className="size-4 text-emerald-600" />}
                       </Button>
@@ -337,7 +337,7 @@ function KindCard({ kind, entries, reload, ym, filter }: { kind: Kind; entries: 
                       <Button size="icon" variant="ghost" className="size-7 text-destructive" onClick={() => remove(e)}>
                         <Trash2 className="size-4" />
                       </Button>
-                    </div>
+                    </div>}
                   </td>
                 </tr>
               );
@@ -357,7 +357,8 @@ function KindCard({ kind, entries, reload, ym, filter }: { kind: Kind; entries: 
   );
 }
 
-export default function FinanceWidget() {
+/** `readOnly`: só consulta (sem lançar, baixar, editar, excluir ou replicar). */
+export default function FinanceWidget({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [ym, setYm] = useState<string>(ymOf(new Date()));
   const [filter, setFilter] = useState<Filter>("todos");
@@ -528,9 +529,9 @@ export default function FinanceWidget() {
               </button>
             ))}
           </div>
-          <Button size="sm" variant="outline" onClick={replicateNextMonths} disabled={replicating}>
+          {!readOnly && <Button size="sm" variant="outline" onClick={replicateNextMonths} disabled={replicating}>
             <Copy className="size-4 mr-1" /> Replicar meses
-          </Button>
+          </Button>}
           <Button size="sm" variant="outline" onClick={printReport}>
             <Printer className="size-4 mr-1" /> Imprimir
           </Button>
@@ -556,8 +557,8 @@ export default function FinanceWidget() {
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <KindCard kind="pagar" entries={entries} reload={load} ym={ym} filter={filter} />
-        <KindCard kind="receber" entries={entries} reload={load} ym={ym} filter={filter} />
+        <KindCard kind="pagar" entries={entries} reload={load} ym={ym} filter={filter} readOnly={readOnly} />
+        <KindCard kind="receber" entries={entries} reload={load} ym={ym} filter={filter} readOnly={readOnly} />
       </div>
     </div>
   );

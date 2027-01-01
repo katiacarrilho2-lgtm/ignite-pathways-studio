@@ -18,6 +18,7 @@ import AccountContextBanner from "@/components/admin/AccountContextBanner";
 import useCommercialAccounts from "@/hooks/useCommercialAccounts";
 import { ROOT_ACCOUNT_ID } from "@/lib/multiAccount";
 import { mapAdminPathToPolo } from "@/lib/portal";
+import { CONTADOR_HOME, contadorPagina, contadorPodeAbrir, registrarAtividadeContador } from "@/lib/contador";
 
 
 
@@ -76,7 +77,7 @@ const navItems: { to: string; label: string; icon: any; perm?: Permission; mod?:
 ];
 
 const AdminLayoutInner = () => {
-  const { user, loading, isStaff, hasPermission, signOut, isCertificadora, isSuperAdmin, isMaster, roles } = useAuth();
+  const { user, loading, isStaff, hasPermission, signOut, isCertificadora, isSuperAdmin, isMaster, roles, isContador } = useAuth();
   const canSeeDashboard = isMaster || roles.includes("admin");
   const { pathname } = useLocation();
   const { counts, markRead } = useAdminBadges();
@@ -94,6 +95,24 @@ const AdminLayoutInner = () => {
   }, [pathname]);
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
+
+  // Contador: registra a entrada no painel (uma vez por login) e cada página aberta ou bloqueada.
+  const userId = user?.id;
+  const lastSignIn = user?.last_sign_in_at ?? "";
+  useEffect(() => {
+    if (!isContador || !userId) return;
+    const key = `contador-login:${userId}`;
+    try {
+      if (localStorage.getItem(key) === lastSignIn) return;
+      localStorage.setItem(key, lastSignIn);
+    } catch { /* sem armazenamento local: registra mesmo assim */ }
+    registrarAtividadeContador("login");
+  }, [isContador, userId, lastSignIn]);
+  useEffect(() => {
+    if (!isContador) return;
+    if (contadorPodeAbrir(pathname)) registrarAtividadeContador("pagina_aberta", contadorPagina(pathname));
+    else registrarAtividadeContador("pagina_bloqueada", pathname);
+  }, [isContador, pathname]);
 
   // Certificadora só enxerga a página dela — se a única permissão é manage_certification, redireciona
   const onlyCertification =
@@ -113,6 +132,8 @@ const AdminLayoutInner = () => {
     const target = mapAdminPathToPolo(pathname) ?? "/polo";
     return <Navigate to={target} replace />;
   }
+  // Contador só abre a Central Contábil e o Financeiro: qualquer outra área volta para a Central.
+  if (isContador && !contadorPodeAbrir(pathname)) return <Navigate to={CONTADOR_HOME} replace />;
   if (!isStaff) return (
     <div className="min-h-screen grid place-items-center p-6 text-center">
       <div className="max-w-md space-y-4">
@@ -123,11 +144,13 @@ const AdminLayoutInner = () => {
     </div>
   );
 
+  const avisos = isContador ? null : <><UrgencyCenter /><NotificationBell /></>;
   const SidebarBody = (
     <>
       <Link to="/" className="p-5 border-b border-border block"><img src={logo} alt="Multplick" className="h-10 w-auto" /></Link>
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {navItems.filter(i => {
+          if (isContador) return contadorPodeAbrir(i.to);
           // Itens restritos ao master (não aparecem nem para quem tem permissões amplas)
           const masterOnly = ["/admin/connect", "/admin/cargos", "/admin/usuarios", "/admin/auditoria", "/admin/licenciados"];
           if (masterOnly.includes(i.to) && !isMaster) return false;
@@ -180,16 +203,14 @@ const AdminLayoutInner = () => {
         </Sheet>
         <img src={logo} alt="Multplick" className="h-8 w-auto" />
         <div className="flex items-center gap-1">
-          <UrgencyCenter />
-          <NotificationBell />
+          {avisos}
         </div>
       </header>
       <main className="flex-1 min-w-0 overflow-x-hidden">
         <div className="sticky top-14 md:top-0 z-30 flex h-12 items-center justify-between gap-2 px-3 md:px-4 bg-background/80 backdrop-blur border-b border-border">
           <HistoryNav />
           <div className="hidden md:flex items-center gap-2">
-            <UrgencyCenter />
-            <NotificationBell />
+            {avisos}
           </div>
         </div>
         <AccountContextBanner />
@@ -197,10 +218,14 @@ const AdminLayoutInner = () => {
 
 
       </main>
-      <CrmUrgentAlerts />
-      <InternalMessageAlert />
-      <CampaignLeadAlert />
-      <CalendarLeadAlert />
+      {!isContador && (
+        <>
+          <CrmUrgentAlerts />
+          <InternalMessageAlert />
+          <CampaignLeadAlert />
+          <CalendarLeadAlert />
+        </>
+      )}
     </div>
   );
 };
@@ -211,14 +236,16 @@ export const AdminLayout = () => (
 
 
 export const RequirePermission = ({ perm, children }: { perm: Permission; children: React.ReactNode }) => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, isContador } = useAuth();
   const { pathname: rawPath } = useLocation();
   const pathname = rawPath.replace(/^\/polo/, "/admin");
   // Permissão por pasta: se o usuário tem o "mod_" da rota atual, o acesso é liberado.
   const match = navItems
     .filter(i => i.mod && (pathname === i.to || pathname.startsWith(i.to + "/")))
     .sort((a, b) => b.to.length - a.to.length)[0];
-  const allowed = hasPermission(perm) || (match?.mod ? hasPermission(match.mod) : false);
+  const allowed = hasPermission(perm) || (match?.mod ? hasPermission(match.mod) : false)
+    // Contador: somente as páginas liberadas para ele (o banco de dados aplica a mesma regra).
+    || (!!isContador && contadorPodeAbrir(rawPath));
   if (!allowed) return (
     <div className="p-10 text-center text-muted-foreground">Você não tem permissão para acessar esta área.</div>
   );

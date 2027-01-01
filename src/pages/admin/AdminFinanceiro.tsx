@@ -39,11 +39,25 @@ const statusColor: Record<string, string> = {
   cancelado: "bg-muted text-muted-foreground",
 };
 
+const toRow = (i: any, who: Pick<Row, "student_name" | "student_email" | "student_phone" | "course_title">): Row => {
+  const isAtrasado = i.status === "aberto" && i.vencimento && new Date(i.vencimento) < new Date();
+  return { ...i,
+    numero: safeCents(i.numero),
+    valor_cents: safeCents(i.valor_cents),
+    forma_pagamento: i.forma_pagamento ?? null,
+    desconto_cents: safeCents(i.desconto_cents),
+    valor_final_cents: i.valor_final_cents == null ? null : safeCents(i.valor_final_cents),
+    status: isAtrasado ? "atrasado" : (i.status ?? "aberto"),
+    ...who };
+};
+
 const Inner = () => {
-  const { hasPermission, isSuperAdmin } = useAuth();
+  const { hasPermission, isSuperAdmin, isContador } = useAuth();
   const { activeAccountId } = useCommercialAccounts();
   const isPolo = !!activeAccountId && activeAccountId !== ROOT_ACCOUNT_ID;
-  const canSettle = isSuperAdmin || hasPermission("settle_boletos") || hasPermission("manage_courses");
+  // Contador: somente leitura (sem baixar parcela, cobrar, repasse ou lançamentos).
+  const readOnly = !!isContador;
+  const canSettle = !readOnly && (isSuperAdmin || hasPermission("settle_boletos") || hasPermission("manage_courses"));
   const [rows, setRows] = useState<Row[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("todos");
@@ -70,6 +84,18 @@ const Inner = () => {
     if (error) { toast.error(error.message); setLoading(false); return; }
     const enrIds = Array.from(new Set((inst ?? []).map((i: any) => i.enrollment_id).filter(Boolean)));
     if (enrIds.length === 0) { setRows([]); setLoading(false); return; }
+    if (readOnly) {
+      // O contador recebe só o nome do aluno e o curso de cada parcela — sem ficha, contato ou repasse.
+      const { data: nomes, error: nErr } = await supabase.rpc("contador_financeiro_alunos", { _enrollment_ids: enrIds });
+      if (nErr) toast.error(`Não foi possível carregar os nomes dos alunos: ${nErr.message}`);
+      const nMap = new Map((nomes ?? []).map((n: any) => [n.enrollment_id, n]));
+      setRows((inst ?? []).map((i: any) => toRow(i, {
+        student_name: nMap.get(i.enrollment_id)?.student_name ?? null, student_email: null, student_phone: null,
+        course_title: nMap.get(i.enrollment_id)?.course_title ?? null,
+      })));
+      setLoading(false);
+      return;
+    }
     const { data: enrs } = await supabase.from("enrollments").select("id, user_id, course_id").in("id", enrIds);
     const userIds = Array.from(new Set((enrs ?? []).map((e: any) => e.user_id).filter(Boolean)));
     const courseIds = Array.from(new Set((enrs ?? []).map((e: any) => e.course_id).filter(Boolean)));
@@ -84,19 +110,13 @@ const Inner = () => {
     const cMap = new Map((cs ?? []).map((c: any) => [c.id, c]));
     setRows((inst ?? []).map((i: any) => {
       const e: any = eMap.get(i.enrollment_id);
-      const p: any = e ? pMap.get(e.user_id) : null;
+      const pf: any = e ? pMap.get(e.user_id) : null;
       const c: any = e ? cMap.get(e.course_id) : null;
-      const isAtrasado = i.status === "aberto" && i.vencimento && new Date(i.vencimento) < new Date();
-      return { ...i,
-        numero: safeCents(i.numero),
-        valor_cents: safeCents(i.valor_cents),
-        forma_pagamento: i.forma_pagamento ?? null,
-        desconto_cents: safeCents(i.desconto_cents),
-        valor_final_cents: i.valor_final_cents == null ? null : safeCents(i.valor_final_cents),
-        status: isAtrasado ? "atrasado" : (i.status ?? "aberto"),
-        student_name: p?.display_name ?? null, student_email: p?.email ?? null,
-        student_phone: (() => { const sp: any = e ? spMap.get(e.user_id) : null; return sp?.phone1 || sp?.phone || sp?.phone2 || null; })(),
-        course_title: c?.title ?? null };
+      const sp: any = e ? spMap.get(e.user_id) : null;
+      return toRow(i, {
+        student_name: pf?.display_name ?? null, student_email: pf?.email ?? null,
+        student_phone: sp?.phone1 || sp?.phone || sp?.phone2 || null, course_title: c?.title ?? null,
+      });
     }));
     setLoading(false);
     try {
@@ -297,6 +317,7 @@ const Inner = () => {
       <div>
         <h1 className="text-3xl font-bold text-primary">Financeiro</h1>
         <p className="text-muted-foreground">Acompanhe parcelas, pagamentos e inadimplência.</p>
+        {readOnly && <p className="mt-2 inline-block rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold">Somente leitura — acesso do contador</p>}
       </div>
 
       <div className="flex items-center gap-2">
@@ -323,8 +344,8 @@ const Inner = () => {
 
       <div className="space-y-2" onClickCapture={() => setTimeout(loadManuais, 1500)}>
         <h2 className="text-xl font-semibold text-primary">Controle mensal: entradas e saídas</h2>
-        <p className="text-sm text-muted-foreground">Registre vendas e recebimentos avulsos e navegue por todos os meses anteriores.</p>
-        <FinanceWidget />
+        <p className="text-sm text-muted-foreground">{readOnly ? "Consulte as entradas e saídas de todos os meses." : "Registre vendas e recebimentos avulsos e navegue por todos os meses anteriores."}</p>
+        <FinanceWidget readOnly={readOnly} />
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -351,24 +372,24 @@ const Inner = () => {
                 <th className="text-left p-3">Curso</th>
                 <th className="text-center p-3">Parc.</th>
                 <th className="text-right p-3">Valor</th>
-                <th className="text-right p-3">Repasse</th>
-                <th className="text-right p-3">Líquido</th>
+                {!readOnly && <th className="text-right p-3">Repasse</th>}
+                {!readOnly && <th className="text-right p-3">Líquido</th>}
                 <th className="text-left p-3">Vencimento</th>
                 <th className="text-left p-3">Status</th>
                 <th className="text-right p-3 min-w-56">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Carregando…</td></tr>}
-              {!loading && filtered.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Nenhuma parcela encontrada.</td></tr>}
+              {loading && <tr><td colSpan={readOnly ? 7 : 9} className="p-8 text-center text-muted-foreground">Carregando…</td></tr>}
+              {!loading && filtered.length === 0 && <tr><td colSpan={readOnly ? 7 : 9} className="p-8 text-center text-muted-foreground">Nenhuma parcela encontrada.</td></tr>}
               {filtered.map(r => (
                 <tr key={r.id} className="border-t border-border">
                   <td className="p-3"><p className="font-medium">{r.student_name ?? "—"}</p><p className="text-xs text-muted-foreground">{r.student_email}</p></td>
                   <td className="p-3">{r.course_title ?? "—"}</td>
                   <td className="p-3 text-center">{r.numero ?? "—"}</td>
                   <td className="p-3 text-right font-medium">{brl(r.valor_cents)}</td>
-                  <td className="p-3 text-right text-muted-foreground">{r.status === "pago" && repasses[r.id] ? brl(repasses[r.id]) : "—"}</td>
-                  <td className="p-3 text-right font-medium text-emerald-700">{r.status === "pago" ? brl(netCents(r.valor_final_cents ?? r.valor_cents, repasses[r.id])) : "—"}</td>
+                  {!readOnly && <td className="p-3 text-right text-muted-foreground">{r.status === "pago" && repasses[r.id] ? brl(repasses[r.id]) : "—"}</td>}
+                  {!readOnly && <td className="p-3 text-right font-medium text-emerald-700">{r.status === "pago" ? brl(netCents(r.valor_final_cents ?? r.valor_cents, repasses[r.id])) : "—"}</td>}
                   <td className="p-3">{r.vencimento ? new Date(r.vencimento).toLocaleDateString("pt-BR") : "—"}</td>
                   <td className="p-3"><Badge className={statusColor[r.status] ?? ""} variant="secondary">{r.status}</Badge></td>
                   <td className="p-3 text-right min-w-56">
@@ -376,7 +397,7 @@ const Inner = () => {
                       {r.status !== "pago" && r.status !== "cancelado" && canSettle && (
                         <Button size="sm" variant="outline" onClick={() => openSettle(r)}>Marcar como pago</Button>
                       )}
-                      {(r.status === "aberto" || r.status === "atrasado") && (
+                      {!readOnly && (r.status === "aberto" || r.status === "atrasado") && (
                         <Button size="sm" variant="outline" onClick={() => enviarWhats(r, "cobranca")} title="Cobrar via WhatsApp" className="text-emerald-600 hover:text-emerald-700">
                           <MessageCircle className="size-4 mr-1" /> Cobrar
                         </Button>
@@ -389,7 +410,7 @@ const Inner = () => {
                           <Button size="sm" variant="outline" onClick={() => baixarRecibo(r)} title="Baixar recibo em PDF" aria-label={`Baixar recibo de ${r.student_name ?? "aluno"}`}>
                             <Download className="size-4 mr-1" /> Recibo
                           </Button>
-                          <Button
+                          {!readOnly && <Button
                             size="sm"
                             variant="outline"
                             onClick={() => enviarWhats(r)}
@@ -398,7 +419,7 @@ const Inner = () => {
                             className="text-emerald-600 hover:text-emerald-700"
                           >
                             <MessageCircle className="size-4 mr-1" /> WhatsApp
-                          </Button>
+                          </Button>}
                         </>
                       )}
                     </div>

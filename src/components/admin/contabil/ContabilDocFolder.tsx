@@ -11,9 +11,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Download, Plus, Search, Trash2 } from "lucide-react";
+import { Download, Eye, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { logAudit } from "@/lib/audit";
+import { registrarAtividadeContador } from "@/lib/contador";
 import { dataBr, folderLabel, validadeStatus, VALIDADE_LABEL, type ContabilCategoria, type ValidadeStatus } from "@/lib/contabil";
 
 type Doc = { id: string; nome: string; file_path: string; size_bytes: number | null; descricao: string | null; validade: string | null; created_at: string };
@@ -29,7 +30,8 @@ const SELO: Record<ValidadeStatus, string> = {
 
 /** Lista de documentos de uma pasta contábil: busca, envio, abrir/baixar e exclusão com confirmação. */
 export const ContabilDocFolder = ({ categoria, validadeDestaque = false }: { categoria: ContabilCategoria; validadeDestaque?: boolean }) => {
-  const { user } = useAuth();
+  // Contador: só abre e baixa — não envia nem exclui (o banco de dados aplica a mesma regra).
+  const { user, isContador } = useAuth();
   const queryClient = useQueryClient();
   const titulo = folderLabel(categoria);
   const [busca, setBusca] = useState("");
@@ -87,10 +89,11 @@ export const ContabilDocFolder = ({ categoria, validadeDestaque = false }: { cat
     onError: (e: any) => toast.error(e?.message ?? "Não foi possível excluir"),
   });
 
-  const abrir = async (d: Doc) => {
-    const { data, error } = await supabase.storage.from("internal-docs").createSignedUrl(d.file_path, 300);
+  const abrir = async (d: Doc, baixar = false) => {
+    const { data, error } = await supabase.storage.from("internal-docs").createSignedUrl(d.file_path, 300, baixar ? { download: true } : undefined);
     if (error || !data) return toast.error("Não foi possível abrir o arquivo");
-    logAudit("Contábil", "abriu documento", `${titulo}: ${d.nome}`, d.id);
+    if (isContador) registrarAtividadeContador(baixar ? "documento_baixado" : "documento_visualizado", `${titulo}: ${d.nome}`);
+    else logAudit("Contábil", baixar ? "baixou documento" : "abriu documento", `${titulo}: ${d.nome}`, d.id);
     window.open(data.signedUrl, "_blank", "noopener");
   };
 
@@ -104,7 +107,7 @@ export const ContabilDocFolder = ({ categoria, validadeDestaque = false }: { cat
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label={`Buscar em ${titulo}`} className="pl-9" placeholder="Buscar por nome…" value={busca} onChange={e => setBusca(e.target.value)} />
         </div>
-        <Button onClick={() => setForm(emptyForm())}><Plus className="size-4" /> Adicionar documento</Button>
+        {!isContador && <Button onClick={() => setForm(emptyForm())}><Plus className="size-4" /> Adicionar documento</Button>}
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
@@ -138,8 +141,9 @@ export const ContabilDocFolder = ({ categoria, validadeDestaque = false }: { cat
                   <td className="p-2">{kb(d.size_bytes)}</td>
                   <td className="p-2">{new Date(d.created_at).toLocaleDateString("pt-BR")}</td>
                   <td className="p-2 text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon" aria-label={`Abrir ${d.nome}`} title="Abrir / baixar" onClick={() => abrir(d)}><Download className="size-4" /></Button>
-                    <Button variant="ghost" size="icon" aria-label={`Excluir ${d.nome}`} title="Excluir" onClick={() => setToDelete(d)}><Trash2 className="size-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Abrir ${d.nome}`} title="Visualizar" onClick={() => abrir(d)}><Eye className="size-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Baixar ${d.nome}`} title="Baixar" onClick={() => abrir(d, true)}><Download className="size-4" /></Button>
+                    {!isContador && <Button variant="ghost" size="icon" aria-label={`Excluir ${d.nome}`} title="Excluir" onClick={() => setToDelete(d)}><Trash2 className="size-4" /></Button>}
                   </td>
                 </tr>
               );

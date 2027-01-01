@@ -13,7 +13,7 @@ export type ModulePermission =
   | "mod_rede_interna" | "mod_solicitacoes" | "mod_almoxarifado" | "mod_escola_fisica"
   | "mod_patrimonio" | "mod_manutencao" | "mod_pedagogia" | "mod_frequencia"
   | "mod_agenda" | "mod_documentos_internos" | "mod_auditoria" | "mod_departamentos";
-export type Permission = LegacyPermission | ModulePermission;
+export type Permission = LegacyPermission | ModulePermission | "acesso_contador";
 export type Role = "super_admin" | "admin" | "editor" | "viewer" | "certificadora";
 
 type AuthCtx = {
@@ -26,6 +26,8 @@ type AuthCtx = {
   isSuperAdmin: boolean;
   isMaster: boolean;
   isCertificadora: boolean;
+  /** Contador: acesso restrito à Central Contábil e ao Financeiro, somente leitura. */
+  isContador: boolean;
   username: string | null;
   hasPermission: (p: Permission) => boolean;
   signOut: () => Promise<void>;
@@ -92,6 +94,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Master = papel super_admin no banco. Não depende mais de username.
   const isMaster = isSuperAdmin;
   const isCertificadora = roles.includes("certificadora");
+  const isContador = !isSuperAdmin && permissions.includes("acesso_contador");
   const hasPermission = (perm: Permission) =>
     isSuperAdmin || permissions.includes(perm) || (perm === "manage_certification" && isCertificadora);
 
@@ -107,6 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isSuperAdmin,
         isMaster,
         isCertificadora,
+        isContador,
         username,
         hasPermission,
         signOut: async () => { await supabase.auth.signOut(); },

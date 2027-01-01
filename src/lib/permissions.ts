@@ -72,6 +72,7 @@ export const PERMISSION_GROUPS: PermGroup[] = [
       { id: "issue_boletos", label: "Ação: emitir boletos" },
       { id: "settle_boletos", label: "Ação: baixar boletos (marcar pago)" },
       { id: "view_commission", label: "Ver comissões" },
+      { id: "acesso_contador", label: "Acesso do contador (só Contábil e Financeiro, somente leitura e auditado)" },
     ],
   },
   {
