@@ -11,7 +11,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Power, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Power, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { centsToInput, formatCents, groupCoursesByCategory, parsePriceToCents, type PackageCourse } from "@/lib/coursePackages";
@@ -52,6 +52,10 @@ const AdminPacotesInner = () => {
   });
 
   const groups = useMemo(() => groupCoursesByCategory(courses.data ?? [], search), [courses.data, search]);
+  const selectedCourses = useMemo(
+    () => (courses.data ?? []).filter(course => form?.courseIds.has(course.id)),
+    [courses.data, form?.courseIds],
+  );
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["course-packages"] });
 
   const save = useMutation({
@@ -184,6 +188,29 @@ const AdminPacotesInner = () => {
                 <Label htmlFor="pkg-price">Preço de referência (R$) — opcional</Label>
                 <Input id="pkg-price" inputMode="decimal" placeholder="ex: 1.290,00" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
               </div>
+              <section aria-label="Cursos selecionados" className="sticky top-0 z-20 space-y-3 rounded-lg border border-border bg-background p-3 shadow-sm">
+                <h3 className="text-sm font-medium">Cursos selecionados ({form.courseIds.size})</h3>
+                {selectedCourses.length > 0 ? (
+                  <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto pr-1">
+                    {selectedCourses.map(course => (
+                      <span key={course.id} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary py-1 pl-3 pr-1.5 text-xs text-secondary-foreground">
+                        <span className="truncate">{course.title}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remover ${course.title}`}
+                          title={`Remover ${course.title}`}
+                          onClick={() => toggleCourse(course.id)}
+                          className="rounded-full p-0.5 hover:bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Nenhum curso selecionado.</p>
+                )}
+              </section>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="pkg-search">Cursos do pacote</Label>
