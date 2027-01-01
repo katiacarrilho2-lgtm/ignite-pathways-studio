@@ -27,3 +27,4 @@
 
 - First student access uses server-controlled auth app_metadata.must_change_password, verified with getUser before rendering the student outlet; only the self-service password function clears it after Auth accepts the new password, preserving leaked-password protection.
 - Sale repasse to the partner college lives only in the staff-only `venda_repasses` table (one row per installment, application or CRM lead; net = paid − repasse, computed in `src/lib/repasse.ts`), never as a column on `installments`, `enrollment_applications` or `crm_leads`, because students and affiliates can read their own rows there.
+- Accounting documents reuse `internal_documents` + the private `internal-docs` bucket; their category keys live in `src/lib/contabil.ts` and are mirrored in the restrictive `contabil_docs_finance_only` policy (finance access = `manage_courses`), so a new accounting folder must be added in both places or it leaks to Documentos Internos.

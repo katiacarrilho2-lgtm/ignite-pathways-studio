@@ -25,6 +25,7 @@ export default {
           glow: "hsl(var(--primary-glow))",
         },
         whatsapp: "hsl(var(--whatsapp))",
+        fiscal: "hsl(var(--fiscal))",
         gold: {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",

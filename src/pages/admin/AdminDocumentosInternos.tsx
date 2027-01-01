@@ -13,6 +13,7 @@ import { Upload, Download, Trash2, FolderLock, Search } from "lucide-react";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { logAudit } from "@/lib/audit";
+import { isContabilCategoria } from "@/lib/contabil";
 
 type Doc = { id: string; nome: string; categoria: string; department_id: string | null; file_path: string; mime: string | null; size_bytes: number | null; descricao: string | null; restrito: boolean; created_at: string };
 
@@ -37,7 +38,8 @@ const Inner = () => {
       supabase.from("internal_documents" as any).select("*").order("created_at", { ascending: false }),
       supabase.from("departments" as any).select("id,nome").eq("ativo", true).order("sort_order"),
     ]);
-    setDocs((d.data ?? []) as any); setDepts((dp.data ?? []) as any);
+    // Documentos contábeis ficam só na Central Contábil.
+    setDocs(((d.data ?? []) as any[]).filter(x => !isContabilCategoria(x.categoria)) as any); setDepts((dp.data ?? []) as any);
   }, []);
   useEffect(() => { load(); }, [load]);
 

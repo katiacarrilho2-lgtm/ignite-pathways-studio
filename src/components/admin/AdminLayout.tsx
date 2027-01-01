@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth, Permission } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, GraduationCap, Users, Inbox, LogOut, ExternalLink, Image as ImageIcon, UserCheck, Users2, Activity, MessageSquare, LifeBuoy, DollarSign, FileBarChart, Share2, Kanban, Menu, Megaphone, Tag, Sparkles, ClipboardList, FolderTree, Handshake, Briefcase, MessagesSquare, Trophy, Shield, FileCheck2, Link as LinkIcon, Rocket, Network, Inbox as InboxIcon, Boxes, Building2, CalendarCheck, AlertTriangle, CalendarDays, FolderLock, ShieldCheck, HelpCircle, Award, Snowflake, Package } from "lucide-react";
+import { LayoutDashboard, GraduationCap, Users, Inbox, LogOut, ExternalLink, Image as ImageIcon, UserCheck, Users2, Activity, MessageSquare, LifeBuoy, DollarSign, FileBarChart, Share2, Kanban, Menu, Megaphone, Tag, Sparkles, ClipboardList, FolderTree, Handshake, Briefcase, MessagesSquare, Trophy, Shield, FileCheck2, Link as LinkIcon, Rocket, Network, Inbox as InboxIcon, Boxes, Building2, CalendarCheck, AlertTriangle, CalendarDays, FolderLock, ShieldCheck, HelpCircle, Award, Snowflake, Package, Calculator } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import logo from "@/assets/multplick-logo.png";
 import { AdminBadgesProvider, useAdminBadges, BadgeChannel } from "@/hooks/useAdminBadges";
@@ -61,6 +61,7 @@ const navItems: { to: string; label: string; icon: any; perm?: Permission; mod?:
   { to: "/admin/suporte", label: "Suporte", icon: LifeBuoy, perm: "manage_courses", mod: "mod_suporte", badge: "support_tickets" },
   { to: "/admin/financeiro", label: "Financeiro", icon: DollarSign, perm: "manage_courses", mod: "mod_financeiro" },
   { to: "/admin/financeiro/repasses", label: "Repasses de Faculdades", icon: Handshake, perm: "manage_courses", mod: "mod_financeiro" },
+  { to: "/admin/contabil", label: "Contábil", icon: Calculator, perm: "manage_courses", mod: "mod_financeiro" },
   { to: "/admin/relatorios/pagamentos", label: "Relatórios", icon: FileBarChart, perm: "manage_courses", mod: "mod_relatorios" },
   { to: "/admin/afiliados", label: "Afiliados", icon: Share2, perm: "manage_affiliates", mod: "mod_afiliados" },
   { to: "/admin/meu-afiliado", label: "Meu Afiliado", icon: Share2 },

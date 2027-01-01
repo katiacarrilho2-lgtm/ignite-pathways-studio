@@ -760,6 +760,7 @@ export type Database = {
           razao_social: string | null
           responsavel_cargo: string | null
           responsavel_nome: string | null
+          simples_aliquota_efetiva: number | null
           singleton: boolean
           site: string | null
           telefone: string | null
@@ -785,6 +786,7 @@ export type Database = {
           razao_social?: string | null
           responsavel_cargo?: string | null
           responsavel_nome?: string | null
+          simples_aliquota_efetiva?: number | null
           singleton?: boolean
           site?: string | null
           telefone?: string | null
@@ -809,6 +811,7 @@ export type Database = {
           razao_social?: string | null
           responsavel_cargo?: string | null
           responsavel_nome?: string | null
+          simples_aliquota_efetiva?: number | null
           singleton?: boolean
           site?: string | null
           telefone?: string | null
@@ -1204,6 +1207,49 @@ export type Database = {
           is_final?: boolean
           nome?: string
           ordem?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      contabil_checklist: {
+        Row: {
+          account_id: string
+          competencia: string
+          concluido: boolean
+          concluido_em: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          item_chave: string
+          observacao: string | null
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string
+          competencia: string
+          concluido?: boolean
+          concluido_em?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          item_chave: string
+          observacao?: string | null
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          competencia?: string
+          concluido?: boolean
+          concluido_em?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          item_chave?: string
+          observacao?: string | null
+          titulo?: string
           updated_at?: string
         }
         Relationships: []
@@ -3285,6 +3331,7 @@ export type Database = {
           restrito: boolean
           size_bytes: number | null
           updated_at: string
+          validade: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3301,6 +3348,7 @@ export type Database = {
           restrito?: boolean
           size_bytes?: number | null
           updated_at?: string
+          validade?: string | null
         }
         Update: {
           account_id?: string | null
@@ -3316,6 +3364,7 @@ export type Database = {
           restrito?: boolean
           size_bytes?: number | null
           updated_at?: string
+          validade?: string | null
         }
         Relationships: [
           {
@@ -6484,6 +6533,13 @@ export type Database = {
       }
       certificado_reativar: { Args: { _id: string }; Returns: undefined }
       certificado_validar: { Args: { _codigo: string }; Returns: Json }
+      contabil_simples_resumo: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          faturamento_mes_cents: number
+          rbt12_cents: number
+        }[]
+      }
       crm_can_manage_all: { Args: { _uid: string }; Returns: boolean }
       current_account_id: { Args: Record<PropertyKey, never>; Returns: string }
       enrollment_mp_confirm: {

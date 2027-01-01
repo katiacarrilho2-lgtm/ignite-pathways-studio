@@ -330,6 +330,13 @@
       "when": 1798811400773,
       "tag": "0046_course_packages",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798830201283,
+      "tag": "0047_central_contabil",
+      "breakpoints": true
     }
   ]
 }

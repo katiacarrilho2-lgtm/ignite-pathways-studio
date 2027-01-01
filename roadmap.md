@@ -141,3 +141,7 @@
 
 ## Lista de chamada para baixar (folha imprimível)
 - [x] Ação "Baixar lista de chamada" em Turmas e na Lista de Chamada, com tela de preparação e folha A4 para imprimir; 78 testes aprovados; impressão real em papel e login real não verificados.
+
+## Central Financeira, Fiscal e Contábil
+- [x] Hub "Contábil" com 8 cartões, pastas de documentos protegidas (só acesso ao Financeiro), Simples Nacional, checklist de fechamento, regularidade fiscal e links rápidos.
+- [ ] Simulador de Viabilidade de turmas — próxima fase, aguardando a proprietária.

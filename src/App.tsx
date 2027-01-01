@@ -98,6 +98,12 @@ import MarketingCofre from "./pages/admin/marketing/MarketingCofre.tsx";
 import AdminPreMatriculas from "./pages/admin/AdminPreMatriculas.tsx";
 import AdminCategorias from "./pages/admin/AdminCategorias.tsx";
 import AdminPacotes from "./pages/admin/AdminPacotes.tsx";
+import AdminContabil from "./pages/admin/contabil/AdminContabil.tsx";
+import ContabilPastas from "./pages/admin/contabil/ContabilPastas.tsx";
+import ContabilSimples from "./pages/admin/contabil/ContabilSimples.tsx";
+import ContabilChecklist from "./pages/admin/contabil/ContabilChecklist.tsx";
+import ContabilRegularidade from "./pages/admin/contabil/ContabilRegularidade.tsx";
+import ContabilViabilidade from "./pages/admin/contabil/ContabilViabilidade.tsx";
 import AdminParceiros from "./pages/admin/AdminParceiros.tsx";
 import RedeInterna from "./pages/admin/rede/RedeInterna.tsx";
 import AdminSolicitacoes from "./pages/admin/AdminSolicitacoes.tsx";
@@ -327,6 +333,13 @@ const App = () => (
               <Route path="campanha-competencia" element={<AdminCampanhaCompetencia />} />
               <Route path="studio-ia" element={<AdminStudioIA />} />
               <Route path="financeiro/repasses" element={<AdminRepasses />} />
+              <Route path="contabil" element={<AdminContabil />} />
+              <Route path="contabil/notas-fiscais" element={<ContabilPastas grupo="notas" />} />
+              <Route path="contabil/documentos" element={<ContabilPastas grupo="documentos" />} />
+              <Route path="contabil/simples-nacional" element={<ContabilSimples />} />
+              <Route path="contabil/central" element={<ContabilChecklist />} />
+              <Route path="contabil/regularidade" element={<ContabilRegularidade />} />
+              <Route path="contabil/viabilidade" element={<ContabilViabilidade />} />
               <Route path="relatorios/pagamentos" element={<AdminRelatorioPagamentos />} />
               <Route path="afiliados" element={<AdminAfiliados />} />
               <Route path="meu-afiliado" element={<AlunoAfiliado />} />
