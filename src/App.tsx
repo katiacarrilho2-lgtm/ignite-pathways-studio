@@ -97,6 +97,7 @@ import MarketingSocial from "./pages/admin/marketing/MarketingSocial.tsx";
 import MarketingCofre from "./pages/admin/marketing/MarketingCofre.tsx";
 import AdminPreMatriculas from "./pages/admin/AdminPreMatriculas.tsx";
 import AdminCategorias from "./pages/admin/AdminCategorias.tsx";
+import AdminPacotes from "./pages/admin/AdminPacotes.tsx";
 import AdminParceiros from "./pages/admin/AdminParceiros.tsx";
 import RedeInterna from "./pages/admin/rede/RedeInterna.tsx";
 import AdminSolicitacoes from "./pages/admin/AdminSolicitacoes.tsx";
@@ -270,6 +271,7 @@ const App = () => (
               <Route path="cursos-livres" element={<AdminCursosLivres />} />
               <Route path="cursos/ia" element={<AdminCursoIA />} />
               <Route path="categorias" element={<AdminCategorias />} />
+              <Route path="pacotes" element={<AdminPacotes />} />
               <Route path="parceiros" element={<AdminParceiros />} />
               <Route path="rede-interna" element={<RedeInterna />} />
               <Route path="solicitacoes" element={<AdminSolicitacoes />} />

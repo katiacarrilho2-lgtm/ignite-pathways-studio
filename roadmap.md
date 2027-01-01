@@ -132,3 +132,8 @@
 - [x] Anotações gerais salvas na chamada por turma/data; teste preserva frequência existente, sem mudar exportações.
 - [x] 62 testes e compilação aprovados; instalação física e operações com conta real não verificadas, sessão da proprietária indisponível. Revisão independente iniciada.
 - [ ] Publicar e aplicar os cargos aos usuários escolhidos; depois conferir instalação em Android/iPhone e os acessos reais — depende da proprietária.
+
+## Pacotes de cursos
+- [x] Três tabelas novas com acesso só da equipe por unidade; liberação atômica pelo servidor (sem duplicar matrículas, só pacotes ativos).
+- [x] Página /admin/pacotes (lista, formulário com busca por categoria e selo "não publicado") e botão "Liberar pacote" na aba Cursos da ficha do aluno.
+- [x] 74 testes e compilação aprovados; telas e liberação com login real não verificadas (sem sessão da proprietária).

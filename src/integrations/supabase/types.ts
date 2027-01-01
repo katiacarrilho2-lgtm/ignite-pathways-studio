@@ -1698,6 +1698,119 @@ export type Database = {
           },
         ]
       }
+      course_package_grants: {
+        Row: {
+          account_id: string | null
+          courses_created: number
+          created_at: string
+          granted_by: string | null
+          id: string
+          package_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          courses_created?: number
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          package_id: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          courses_created?: number
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          package_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_package_grants_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "course_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_package_items: {
+        Row: {
+          course_id: string
+          id: string
+          package_id: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          id?: string
+          package_id: string
+          sort_order?: number
+        }
+        Update: {
+          course_id?: string
+          id?: string
+          package_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_package_items_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_package_items_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "course_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_packages: {
+        Row: {
+          account_id: string | null
+          active: boolean
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          reference_price_cents: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          reference_price_cents?: number | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          reference_price_cents?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       course_sections: {
         Row: {
           ai_meta: NonNullable<Json>
@@ -6504,6 +6617,10 @@ export type Database = {
       notify_network_master: {
         Args: { _corpo: string; _link: string; _titulo: string }
         Returns: undefined
+      }
+      pacote_liberar: {
+        Args: { _package_id: string; _user_id: string }
+        Returns: Json
       }
       polo_preco_minimo: {
         Args: { _account?: string; _course_id: string }

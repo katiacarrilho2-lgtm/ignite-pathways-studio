@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Save, KeyRound, Trash2, Plus, Send, Mail, CheckCircle2, Pencil, Download, MessageCircle, Activity, Clock, Award, FileText, XCircle, ExternalLink, Copy, ClipboardList, UploadCloud } from "lucide-react";
+import { ArrowLeft, Save, KeyRound, Trash2, Plus, Send, Mail, CheckCircle2, Pencil, Download, MessageCircle, Activity, Clock, Award, FileText, XCircle, ExternalLink, Copy, ClipboardList, UploadCloud, Package } from "lucide-react";
 import { Barcode } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import logoUrl from "@/assets/multplick-logo.png";
 import { StudentAnexos } from "@/components/admin/StudentAnexos";
 import { StudentContractDialog } from "@/components/admin/StudentContractDialog";
 import { useAuth } from "@/hooks/useAuth";
+import { GrantPackageDialog } from "@/components/admin/GrantPackageDialog";
 
 type Course = { id: string; title: string };
 type Enrollment = { id: string; course_id: string; status: string; progress: number; enrolled_at: string; courses: { title: string } | null };
@@ -97,6 +98,7 @@ const Inner = () => {
   const [profile, setProfile] = useState<any>({ username: "", display_name: "", email: "" });
   const [sp, setSp] = useState<any>({});
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [grantPackageOpen, setGrantPackageOpen] = useState(false);
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [allTurmas, setAllTurmas] = useState<{ id: string; nome: string }[]>([]);
@@ -1141,7 +1143,10 @@ const Inner = () => {
         <TabsContent value="cursos" className="space-y-4 mt-6">
           <div className="flex justify-between items-center">
             <h2 className="font-semibold">Cursos matriculados ({enrollments.length})</h2>
-            <Button onClick={() => setAddCourseOpen(true)} variant="hero"><Plus className="size-4" /> Adicionar curso</Button>
+            <div className="flex gap-2 flex-wrap justify-end">
+              <Button onClick={() => setGrantPackageOpen(true)} variant="outline"><Package className="size-4" /> Liberar pacote</Button>
+              <Button onClick={() => setAddCourseOpen(true)} variant="hero"><Plus className="size-4" /> Adicionar curso</Button>
+            </div>
           </div>
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             <table className="w-full text-sm">
@@ -1167,6 +1172,8 @@ const Inner = () => {
               </tbody>
             </table>
           </div>
+
+          {userId && <GrantPackageDialog userId={userId} open={grantPackageOpen} onOpenChange={setGrantPackageOpen} onGranted={load} />}
 
           <Dialog open={addCourseOpen} onOpenChange={setAddCourseOpen}>
             <DialogContent>
