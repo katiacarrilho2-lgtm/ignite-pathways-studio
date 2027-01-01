@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { passwordChangeError } from "@/lib/studentAccess";
 import { toast } from "sonner";
 
-export function FirstAccessPassword({ onComplete, onSignOut, onReturnToAdmin }: { onComplete: () => void; onSignOut: () => Promise<void>; onReturnToAdmin?: () => Promise<void> }) {
+export function FirstAccessPassword({ onComplete, onSignOut, onReturnToAdmin, successMessage = "Senha pessoal salva! Seus cursos estão liberados." }: { onComplete: () => void; onSignOut: () => Promise<void>; onReturnToAdmin?: () => Promise<void>; successMessage?: string }) {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -34,7 +34,7 @@ export function FirstAccessPassword({ onComplete, onSignOut, onReturnToAdmin }: 
         await onSignOut();
         return toast.success("Senha alterada. Entre novamente com sua nova senha.");
       }
-      toast.success("Senha pessoal salva! Seus cursos estão liberados.");
+      toast.success(successMessage);
       onComplete();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível trocar a senha.");

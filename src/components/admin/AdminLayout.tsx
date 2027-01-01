@@ -18,7 +18,10 @@ import AccountContextBanner from "@/components/admin/AccountContextBanner";
 import useCommercialAccounts from "@/hooks/useCommercialAccounts";
 import { ROOT_ACCOUNT_ID } from "@/lib/multiAccount";
 import { mapAdminPathToPolo } from "@/lib/portal";
-import { CONTADOR_HOME, contadorPagina, contadorPodeAbrir, registrarAtividadeContador } from "@/lib/contador";
+import { CONTADOR_HOME, CONTADOR_MENU, contadorPagina, contadorPodeAbrir, registrarAtividadeContador } from "@/lib/contador";
+import { supabase } from "@/integrations/supabase/client";
+import { FirstAccessPassword } from "@/components/aluno/FirstAccessPassword";
+import { mustChangeStudentPassword } from "@/lib/studentAccess";
 
 
 
@@ -76,6 +79,12 @@ const navItems: { to: string; label: string; icon: any; perm?: Permission; mod?:
 
 ];
 
+// Menu do contador: uma única aba "CONTADOR" com as duas áreas liberadas para ele.
+const contadorNav: typeof navItems = [
+  { to: "/admin/contabil", label: "Central Contábil", icon: Calculator, group: CONTADOR_MENU },
+  { to: "/admin/financeiro", label: "Financeiro", icon: DollarSign, group: CONTADOR_MENU },
+];
+
 const AdminLayoutInner = () => {
   const { user, loading, isStaff, hasPermission, signOut, isCertificadora, isSuperAdmin, isMaster, roles, isContador } = useAuth();
   const canSeeDashboard = isMaster || roles.includes("admin");
@@ -108,6 +117,17 @@ const AdminLayoutInner = () => {
     } catch { /* sem armazenamento local: registra mesmo assim */ }
     registrarAtividadeContador("login");
   }, [isContador, userId, lastSignIn]);
+  const [senhaCheck, setSenhaCheck] = useState<{ userId: string; pending: boolean; failed: boolean } | null>(null);
+  const [senhaRetry, setSenhaRetry] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setSenhaCheck(null);
+    if (!isContador || !userId) return;
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!cancelled) setSenhaCheck({ userId, pending: mustChangeStudentPassword(data.user), failed: !!error || !data.user });
+    }).catch(() => { if (!cancelled) setSenhaCheck({ userId, pending: true, failed: true }); });
+    return () => { cancelled = true; };
+  }, [isContador, userId, senhaRetry]);
   useEffect(() => {
     if (!isContador) return;
     if (contadorPodeAbrir(pathname)) registrarAtividadeContador("pagina_aberta", contadorPagina(pathname));
@@ -132,6 +152,18 @@ const AdminLayoutInner = () => {
     const target = mapAdminPathToPolo(pathname) ?? "/polo";
     return <Navigate to={target} replace />;
   }
+  // Contador: a senha temporária precisa ser trocada antes de abrir qualquer página (conferido no servidor).
+  if (isContador) {
+    if (!senhaCheck || senhaCheck.userId !== user.id) return <div className="min-h-screen grid place-items-center text-muted-foreground">Verificando acesso…</div>;
+    if (senhaCheck.failed) return (
+      <div className="min-h-screen grid place-items-center"><div className="space-y-3 text-center">
+        <p>Não foi possível verificar seu acesso.</p>
+        <Button onClick={() => setSenhaRetry(n => n + 1)}>Tentar novamente</Button>
+        <Button variant="ghost" onClick={signOut}>Sair</Button>
+      </div></div>
+    );
+    if (senhaCheck.pending) return <FirstAccessPassword onSignOut={signOut} onComplete={() => setSenhaRetry(n => n + 1)} successMessage="Senha pessoal salva! Seu acesso está liberado." />;
+  }
   // Contador só abre a Central Contábil e o Financeiro: qualquer outra área volta para a Central.
   if (isContador && !contadorPodeAbrir(pathname)) return <Navigate to={CONTADOR_HOME} replace />;
   if (!isStaff) return (
@@ -149,8 +181,8 @@ const AdminLayoutInner = () => {
     <>
       <Link to="/" className="p-5 border-b border-border block"><img src={logo} alt="Multplick" className="h-10 w-auto" /></Link>
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navItems.filter(i => {
-          if (isContador) return contadorPodeAbrir(i.to);
+        {(isContador ? contadorNav : navItems).filter(i => {
+          if (isContador) return true;
           // Itens restritos ao master (não aparecem nem para quem tem permissões amplas)
           const masterOnly = ["/admin/connect", "/admin/cargos", "/admin/usuarios", "/admin/auditoria", "/admin/licenciados"];
           if (masterOnly.includes(i.to) && !isMaster) return false;

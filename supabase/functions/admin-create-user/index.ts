@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { canReplaceWithNumericPassword, generateNumericPassword, isWeakPasswordError } from "../_shared/initialPassword.ts";
+import { canReplaceWithNumericPassword, generateNumericPassword, generateTemporaryPassword, isWeakPasswordError } from "../_shared/initialPassword.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,13 +29,22 @@ Deno.serve(async (req) => {
       account_id: requestedAccountId,
     } = body as Record<string, any>;
 
-    if (!password || password.length < 4) return json({ error: "Senha inválida" }, 400);
-    let effectivePassword = String(password);
+    // Usuário do contador: login 002 reservado, nome "Contador", senha temporária gerada aqui
+    // (devolvida uma única vez na resposta, nunca gravada em texto aberto) e troca obrigatória no primeiro acesso.
+    const isContadorUser = (body as Record<string, any>).contador === true;
+    const RESERVED_CONTADOR_USERNAME = "002";
+    const displayName = isContadorUser ? "Contador" : full_name;
+    const effectiveRole = isContadorUser ? "viewer" : role;
+    let callerId: string | null = null;
+
+    if (!isContadorUser && (!password || password.length < 4)) return json({ error: "Senha inválida" }, 400);
+    let effectivePassword = isContadorUser ? generateTemporaryPassword() : String(password);
 
     // Bootstrap mode: if no super_admin exists yet, allow open creation
     const { count: superAdminCount } = await admin
       .from("user_roles").select("id", { count: "exact", head: true }).eq("role", "super_admin");
     const isBootstrap = (superAdminCount ?? 0) === 0;
+    if (isContadorUser && isBootstrap) return json({ error: "Crie primeiro o administrador principal." }, 400);
 
     const ROOT_ACCOUNT_ID = "00000000-0000-0000-0000-000000000001";
     // Conta de destino do novo usuário. NUNCA é escolhida livremente pelo cliente:
@@ -53,6 +62,7 @@ Deno.serve(async (req) => {
         _user_id: userData.user.id, _permission: "manage_users",
       });
       if (!hasPerm) return json({ error: "Sem permissão" }, 403);
+      callerId = userData.user.id;
 
       const { data: isNetworkMaster } = await admin.rpc("is_network_master", { _uid: userData.user.id });
       const { data: callerHome } = await admin.rpc("user_home_account_id", { _uid: userData.user.id });
@@ -74,7 +84,7 @@ Deno.serve(async (req) => {
     }
 
 
-    const prefix = String(username_prefix ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 3);
+    const prefix = isContadorUser ? "" : String(username_prefix ?? "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 3);
 
     const normalizeUsername = (value: unknown) => {
       const raw = String(value ?? "").trim().toUpperCase();
@@ -117,6 +127,14 @@ Deno.serve(async (req) => {
     let seq = normalizeUsername(requestedUsername);
     if (requestedUsername && !/^\d{1,6}$/.test(seq)) return json({ error: "Usuário deve ser numérico" }, 400);
     let username = seq ? compose(seq) : "";
+    if (isContadorUser) {
+      const { data: taken } = await admin.from("profiles").select("user_id").eq("username", RESERVED_CONTADOR_USERNAME).maybeSingle();
+      if (taken) return json({ error: "O usuário 002 do contador já existe." }, 409);
+      seq = "2";
+      username = RESERVED_CONTADOR_USERNAME;
+    } else if (username === RESERVED_CONTADOR_USERNAME) {
+      return json({ error: "O usuário 002 é reservado ao contador." }, 400);
+    }
 
     let created: any = null;
     let lastError = "";
@@ -125,14 +143,16 @@ Deno.serve(async (req) => {
         seq = await getNextUsername(attempt === 0 ? undefined : seq);
         username = compose(seq);
       }
+      // A numeração automática nunca ocupa o número reservado ao contador.
+      if (!isContadorUser && username === RESERVED_CONTADOR_USERNAME) { seq = "3"; username = compose(seq); }
 
       const loginEmail = `${username.toLowerCase()}@multplick.local`;
       const result = await admin.auth.admin.createUser({
         email: loginEmail,
         password: effectivePassword,
         email_confirm: true,
-        user_metadata: { full_name: full_name ?? `Usuário ${username}`, username },
-        app_metadata: { must_change_password: !isBootstrap && !role },
+        user_metadata: { full_name: displayName ?? `Usuário ${username}`, username },
+        app_metadata: { must_change_password: isContadorUser || (!isBootstrap && !role) },
       });
 
       if (!result.error) {
@@ -147,7 +167,7 @@ Deno.serve(async (req) => {
         continue;
       }
       const alreadyExists = lastError.toLowerCase().includes("already") || lastError.toLowerCase().includes("registered");
-      if (requestedUsername || !alreadyExists) return json({ error: lastError }, 400);
+      if (requestedUsername || isContadorUser || !alreadyExists) return json({ error: lastError }, 400);
       seq = String(Number(seq || 0) + 1);
       username = compose(seq);
     }
@@ -157,8 +177,17 @@ Deno.serve(async (req) => {
     const loginEmail = `${username.toLowerCase()}@multplick.local`;
 
     // Assign role for non-bootstrap (bootstrap user already becomes super_admin via trigger)
-    if (!isBootstrap && role && ["admin", "editor", "viewer", "certificadora"].includes(role)) {
-      await admin.from("user_roles").insert({ user_id: created.user.id, role });
+    if (!isBootstrap && effectiveRole && ["admin", "editor", "viewer", "certificadora"].includes(effectiveRole)) {
+      await admin.from("user_roles").insert({ user_id: created.user.id, role: effectiveRole });
+    }
+    if (isContadorUser) {
+      const { error: permError } = await admin.from("user_permissions")
+        .insert({ user_id: created.user.id, permission: "acesso_contador", granted_by: callerId });
+      if (permError) {
+        // Sem a permissão o usuário não seria Contador: desfaz a criação em vez de deixar uma conta pela metade.
+        await admin.auth.admin.deleteUser(created.user.id);
+        return json({ error: "Não foi possível aplicar o cargo Contador. Tente novamente." }, 500);
+      }
     }
 
     // Basic login profile used by admin lists and auth hooks
@@ -166,7 +195,7 @@ Deno.serve(async (req) => {
     await admin.from("profiles").upsert({
       user_id: created.user.id,
       username,
-      display_name: full_name ?? `Usuário ${username}`,
+      display_name: displayName ?? `Usuário ${username}`,
       email: loginEmail,
       avatar_url: avatar_url || null,
       account_id: targetAccountId,
@@ -176,7 +205,7 @@ Deno.serve(async (req) => {
     // Detailed student data lives in student_profiles in the restored schema
     await admin.from("student_profiles").upsert({
       user_id: created.user.id,
-      full_name: full_name ?? `Usuário ${username}`,
+      full_name: displayName ?? `Usuário ${username}`,
       contact_email: emailInput || null,
       phone1: phone1 || null,
       phone2: phone2 || null,

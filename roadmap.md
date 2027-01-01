@@ -146,3 +146,4 @@
 - [x] Hub "Contábil" com 8 cartões, pastas de documentos protegidas (só acesso ao Financeiro), Simples Nacional, checklist de fechamento, regularidade fiscal e links rápidos.
 - [ ] Simulador de Viabilidade de turmas — próxima fase, aguardando a proprietária.
 - [x] Cargo Contador: só Contábil e Financeiro em leitura, documentos só abrir/baixar, checklist marcável e cartão "Atividade do contador" para administradores; sem teste com login real de contador.
+- [x] Aba "CONTADOR" no menu do contador e cadastro do usuário 002 ("Contador") com senha temporária exibida uma única vez e troca obrigatória no primeiro acesso; usuário ainda não criado e fluxo não testado com login real.

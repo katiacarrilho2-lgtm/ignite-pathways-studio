@@ -2,6 +2,10 @@ import { supabase } from "@/integrations/supabase/client";
 
 /** Página inicial do Contador: qualquer outra área do painel devolve para cá. */
 export const CONTADOR_HOME = "/admin/contabil";
+/** Login reservado ao contador; a numeração automática dos outros usuários nunca o ocupa. */
+export const CONTADOR_USERNAME = "002";
+/** Nome da aba do menu que reúne as áreas do contador. */
+export const CONTADOR_MENU = "CONTADOR";
 
 const limpa = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 

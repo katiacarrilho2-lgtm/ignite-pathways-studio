@@ -21,3 +21,11 @@ export function isWeakPasswordError(message: string): boolean {
 export function canReplaceWithNumericPassword(password: string): boolean {
   return password === INITIAL_STUDENT_PASSWORD || /^\d{8}$/.test(password);
 }
+
+// Senha temporária forte (letras e números sem caracteres parecidos), mostrada uma única vez a quem cria o usuário.
+export function generateTemporaryPassword(length = 14): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const values = new Uint32Array(Math.max(12, Math.min(64, Math.floor(length))));
+  crypto.getRandomValues(values);
+  return Array.from(values, n => alphabet[n % alphabet.length]).join("");
+}

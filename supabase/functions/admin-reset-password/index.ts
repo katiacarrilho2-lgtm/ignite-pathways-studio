@@ -31,6 +31,8 @@ Deno.serve(async (req) => {
     const { data: callerAccount } = await admin.rpc("user_home_account_id", { _uid: userData.user.id });
     if (!master && (!visibleProfile || visibleProfile.account_id !== callerAccount)) return json({ error: "Sem permissão para este aluno" }, 403);
     const { data: targetRoles } = await admin.from("user_roles").select("role").eq("user_id", user_id);
+    // O contador também troca a senha no primeiro acesso depois de uma redefinição.
+    const { data: targetIsContador } = await admin.rpc("is_contador", { _user_id: user_id });
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("username")
@@ -47,7 +49,7 @@ Deno.serve(async (req) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       const { error } = await admin.auth.admin.updateUserById(user_id, {
         password: effectivePassword,
-        app_metadata: { ...target.user.app_metadata, must_change_password: (targetRoles ?? []).length === 0 },
+        app_metadata: { ...target.user.app_metadata, must_change_password: (targetRoles ?? []).length === 0 || targetIsContador === true },
         ...(loginEmail ? { email: loginEmail, email_confirm: true, user_metadata: { username } } : {}),
       });
       if (!error) { updateError = null; break; }

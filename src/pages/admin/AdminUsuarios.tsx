@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, KeyRound, Trash2, RefreshCcw, Pencil } from "lucide-react";
+import { Plus, KeyRound, Trash2, RefreshCcw, Pencil, Calculator, Copy } from "lucide-react";
+import { CONTADOR_USERNAME } from "@/lib/contador";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/admin/AdminLayout";
 import { ALL_PERMISSIONS, PERMISSION_GROUPS, permLabel } from "@/lib/permissions";
@@ -100,6 +101,41 @@ const Inner = () => {
     finally { setSaving(false); }
   };
 
+  // Usuário do contador: login 002 reservado, nome "Contador" e senha temporária gerada pelo servidor.
+  // A senha fica só na memória desta tela até o diálogo ser fechado — não é gravada em lugar nenhum.
+  const [contadorOpen, setContadorOpen] = useState(false);
+  const [contadorSenha, setContadorSenha] = useState<string | null>(null);
+  const [creatingContador, setCreatingContador] = useState(false);
+  const contadorExiste = profiles.some(p => p.username === CONTADOR_USERNAME);
+  const closeContador = () => { setContadorOpen(false); setContadorSenha(null); };
+  const createContador = async () => {
+    setCreatingContador(true);
+    try {
+      const { data: ref } = await supabase.auth.refreshSession();
+      const token = ref?.session?.access_token ?? (await supabase.auth.getSession()).data.session?.access_token;
+      if (!token) throw new Error("Sua sessão expirou. Clique em Sair e entre novamente.");
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-create-user`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ contador: true }),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (!res.ok || data?.error || !data?.password) {
+        if (res.status === 401) throw new Error("Sua sessão expirou. Clique em Sair e entre novamente.");
+        if (res.status === 403) throw new Error("Você não tem permissão para criar usuários.");
+        throw new Error(data?.error || "Não foi possível criar o usuário do contador.");
+      }
+      setContadorSenha(String(data.password));
+      load();
+    } catch (e: any) { toast.error(e.message); }
+    finally { setCreatingContador(false); }
+  };
+  const copyContadorSenha = async () => {
+    if (!contadorSenha) return;
+    try { await navigator.clipboard.writeText(contadorSenha); toast.success("Senha copiada"); }
+    catch { toast.error("Não foi possível copiar. Anote a senha manualmente."); }
+  };
+
   const resetPassword = async (uid: string) => {
     const pw = prompt("Nova senha (mínimo 4 caracteres):");
     if (!pw || pw.length < 4) return;
@@ -179,6 +215,7 @@ const Inner = () => {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={load}><RefreshCcw className="size-4" /> Recarregar</Button>
+          <Button variant="outline" disabled={contadorExiste || loading} onClick={() => setContadorOpen(true)}><Calculator className="size-4" /> {contadorExiste ? "Usuário do contador (002) já criado" : "Criar usuário do contador"}</Button>
           <Button variant="hero" onClick={() => setOpenNew(true)}><Plus className="size-4" /> Novo usuário</Button>
         </div>
       </div>
@@ -314,6 +351,35 @@ const Inner = () => {
               <Button variant="hero" onClick={saveEdit} disabled={savingEdit}>{savingEdit ? "Salvando…" : "Salvar acesso"}</Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={contadorOpen} onOpenChange={(o) => { if (!o && !creatingContador) closeContador(); }}>
+        <DialogContent className="max-w-md" onInteractOutside={(e) => { if (contadorSenha) e.preventDefault(); }}>
+          <DialogHeader><DialogTitle>{contadorSenha ? "Usuário do contador criado" : "Criar usuário do contador"}</DialogTitle></DialogHeader>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-border bg-secondary/30 p-3 text-sm">
+            <dt className="text-muted-foreground">Nome de usuário</dt><dd className="font-semibold">{CONTADOR_USERNAME}</dd>
+            <dt className="text-muted-foreground">Nome de exibição</dt><dd className="font-semibold">Contador</dd>
+            <dt className="text-muted-foreground">Cargo</dt><dd className="font-semibold">Contador</dd>
+          </dl>
+          {contadorSenha ? (
+            <div className="space-y-3">
+              <div>
+                <p className="text-sm font-medium">Senha temporária</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <code data-testid="contador-senha" className="flex-1 select-all rounded-lg border border-border bg-background px-3 py-2 text-lg font-bold tracking-wider">{contadorSenha}</code>
+                  <Button variant="outline" size="sm" onClick={copyContadorSenha}><Copy className="size-4" /> Copiar</Button>
+                </div>
+              </div>
+              <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">Esta senha aparece <strong>somente agora</strong> e não fica guardada em lugar nenhum. Anote e entregue pessoalmente ao contador. No primeiro acesso ele será obrigado a criar a própria senha.</p>
+              <Button variant="hero" className="w-full" onClick={closeContador}>Já anotei a senha, fechar</Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">O sistema gera uma senha temporária e mostra <strong>uma única vez</strong>, logo após a criação. O contador troca a senha no primeiro acesso e vê somente a aba CONTADOR.</p>
+              <Button variant="hero" className="w-full" disabled={creatingContador} onClick={createContador}>{creatingContador ? "Criando…" : "Criar usuário e gerar senha"}</Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
