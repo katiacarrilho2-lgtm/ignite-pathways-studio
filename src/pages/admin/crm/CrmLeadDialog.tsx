@@ -14,16 +14,18 @@ import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
 import { toast } from "sonner";
 import RepasseInline from "@/components/admin/RepasseInline";
-import { loadRepasses } from "@/lib/repasse";
+import { centsToInput, loadRepasses } from "@/lib/repasse";
+import { BOLSA_INSTITUICOES, BOLSA_TIPOS, bolsaObrigatoriaError, bolsaSugeridaCents } from "@/lib/bolsa";
 import { MessageCircle, Send } from "lucide-react";
 
 export type LeadForm = {
   id?: string; nome: string; telefone: string; email: string;
   etiqueta: Temp; valor_str: string; estagio: Stage; owner_id: string;
   origem: string; curso_interesse: string; descricao: string;
+  bolsa_instituicao: string; bolsa_tipo: string; bolsa_valor_str: string;
 };
 
-const empty: LeadForm = { nome: "", telefone: "", email: "", etiqueta: "frio", valor_str: "", estagio: "novo", owner_id: "", origem: "", curso_interesse: "", descricao: "" };
+const empty: LeadForm = { nome: "", telefone: "", email: "", etiqueta: "frio", valor_str: "", estagio: "novo", owner_id: "", origem: "", curso_interesse: "", descricao: "", bolsa_instituicao: "", bolsa_tipo: "", bolsa_valor_str: "" };
 
 export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { open: boolean; onOpenChange: (b: boolean) => void; lead?: any; onSaved: () => void; }) {
   const { user, isStaff } = useAuth();
@@ -42,6 +44,8 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
         etiqueta: lead.etiqueta, valor_str: ((lead.valor_cents || 0) / 100).toFixed(2).replace(".", ","),
         estagio: lead.estagio, owner_id: lead.owner_id, origem: lead.origem || "",
         curso_interesse: lead.curso_interesse || "", descricao: lead.descricao || "",
+        bolsa_instituicao: lead.bolsa_instituicao || "", bolsa_tipo: lead.bolsa_tipo || "",
+        bolsa_valor_str: centsToInput(lead.bolsa_valor_cents),
       });
       loadEvents(lead.id);
       loadWaTemplate();
@@ -62,14 +66,28 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
     setEvents(data ?? []);
   };
 
+  const updateBolsa = (campo: "bolsa_instituicao" | "bolsa_tipo", valor: string) => {
+    setForm(prev => {
+      const next = { ...prev, [campo]: valor };
+      const sugerido = bolsaSugeridaCents(next.bolsa_instituicao, next.bolsa_tipo);
+      return { ...next, bolsa_valor_str: sugerido == null ? "" : centsToInput(sugerido) };
+    });
+  };
+
   const save = async () => {
     if (!form.nome.trim()) return toast.error("Nome é obrigatório");
     if (!form.owner_id) return toast.error("Selecione o vendedor responsável");
+    const bolsaValorCents = form.bolsa_valor_str.trim() ? parseBRLToCents(form.bolsa_valor_str) : null;
+    if (bolsaValorCents !== null && bolsaValorCents <= 0) return toast.error("Informe um valor de bolsa válido.");
+    const bolsaError = bolsaObrigatoriaError(form.estagio, bolsaValorCents);
+    if (bolsaError) return toast.error(bolsaError);
     const payload: any = {
       nome: form.nome.trim(), telefone: form.telefone.trim() || null, email: form.email.trim() || null,
       etiqueta: form.etiqueta, valor_cents: parseBRLToCents(form.valor_str),
       estagio: form.estagio, owner_id: form.owner_id, origem: form.origem.trim() || null,
       curso_interesse: form.curso_interesse.trim() || null, descricao: form.descricao.trim() || null,
+      bolsa_instituicao: form.bolsa_instituicao || null, bolsa_tipo: form.bolsa_tipo || null,
+      bolsa_valor_cents: bolsaValorCents,
     };
     if (form.id) {
       // O valor da venda não pode ficar abaixo do repasse já registrado (líquido negativo).
@@ -148,6 +166,32 @@ export default function CrmLeadDialog({ open, onOpenChange, lead, onSaved }: { o
               </div>
               <div><Label>Origem</Label><Input value={form.origem} onChange={e => setForm({...form, origem: e.target.value})} placeholder="Site, Instagram, Indicação..." /></div>
               <div className="md:col-span-2"><Label>Curso de interesse</Label><Input value={form.curso_interesse} onChange={e => setForm({...form, curso_interesse: e.target.value})} /></div>
+              <div className="md:col-span-2 border border-border rounded-lg p-3 bg-secondary/20 space-y-3" data-testid="bolsa-section">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Bolsa do aluno (repasse)</h3>
+                  <p className="text-xs text-muted-foreground">O valor é sugerido pela instituição e pelo tipo, mas pode ser ajustado na venda.</p>
+                </div>
+                <div className="grid md:grid-cols-3 gap-3">
+                  <div>
+                    <Label>Instituição</Label>
+                    <Select value={form.bolsa_instituicao} onValueChange={v => updateBolsa("bolsa_instituicao", v)}>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>{BOLSA_INSTITUICOES.map(i => <SelectItem key={i} value={i}>{i}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Tipo</Label>
+                    <Select value={form.bolsa_tipo} onValueChange={v => updateBolsa("bolsa_tipo", v)}>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>{BOLSA_TIPOS.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="bolsa-valor">Valor da bolsa (R$){form.estagio === "matriculado" ? " *" : ""}</Label>
+                    <Input id="bolsa-valor" inputMode="decimal" placeholder="0,00" value={form.bolsa_valor_str} onChange={e => setForm({ ...form, bolsa_valor_str: e.target.value })} />
+                  </div>
+                </div>
+              </div>
               <div className="md:col-span-2"><Label>Descrição</Label><Textarea rows={3} value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} /></div>
             </div>
             {form.id && isStaff && (

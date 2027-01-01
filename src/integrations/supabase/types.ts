@@ -2157,6 +2157,9 @@ export type Database = {
         Row: {
           account_id: string | null
           atendimentos: number
+          bolsa_instituicao: string | null
+          bolsa_tipo: string | null
+          bolsa_valor_cents: number | null
           checklist: NonNullable<Json>
           created_at: string
           created_by: string | null
@@ -2184,6 +2187,9 @@ export type Database = {
         Insert: {
           account_id?: string | null
           atendimentos?: number
+          bolsa_instituicao?: string | null
+          bolsa_tipo?: string | null
+          bolsa_valor_cents?: number | null
           checklist?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
@@ -2210,6 +2216,9 @@ export type Database = {
         Update: {
           account_id?: string | null
           atendimentos?: number
+          bolsa_instituicao?: string | null
+          bolsa_tipo?: string | null
+          bolsa_valor_cents?: number | null
           checklist?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
@@ -6518,6 +6527,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      affiliate_crm_leads: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          estagio: string
+          id: string
+          nome: string
+          telefone: string
+        }[]
       }
       certificado_cancelar: {
         Args: { _id: string; _motivo: string }

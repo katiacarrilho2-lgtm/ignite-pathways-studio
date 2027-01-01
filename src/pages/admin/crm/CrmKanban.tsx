@@ -17,6 +17,7 @@ import { useCrmSellers } from "@/hooks/useCrmSellers";
 import { useCommercialAccounts } from "@/hooks/useCommercialAccounts";
 import { withAccount } from "@/lib/multiAccount";
 import { loadRepasses, netCents } from "@/lib/repasse";
+import { bolsaDetalhe } from "@/lib/bolsa";
 
 type Lead = any;
 
@@ -99,6 +100,11 @@ function LeadCard({ lead, repasseCents, onClick, sellerName, sellerAvatar, canRe
           {!!repasseCents && (
             <p className="text-[10px] text-muted-foreground mt-1" data-testid="lead-liquido">
               Repasse {fmtBRL(repasseCents)} · <span className="font-semibold text-emerald-700">Líquido {fmtBRL(netCents(lead.valor_cents, repasseCents))}</span>
+            </p>
+          )}
+          {lead.bolsa_valor_cents > 0 && (
+            <p className="text-[10px] text-muted-foreground mt-1" data-testid="lead-bolsa">
+              Bolsa: {fmtBRL(lead.bolsa_valor_cents)}{(lead.bolsa_instituicao || lead.bolsa_tipo) ? ` — ${bolsaDetalhe(lead.bolsa_instituicao, lead.bolsa_tipo)}` : ""}
             </p>
           )}
         </div>
@@ -293,6 +299,11 @@ export default function CrmKanban() {
     if (!overId) return;
     const lead = leads.find(l => l.id === e.active.id);
     if (!lead || lead.estagio === overId) return;
+    if (overId === "matriculado" && !(lead.bolsa_valor_cents > 0)) {
+      setDialog({ open: true, lead });
+      toast.info("Informe o valor da bolsa antes de marcar como matriculado.");
+      return;
+    }
     if (overId === "cancelado") { setCancelReason(""); setPending({ lead, target: overId }); return; }
     if (overId === "proximo_mes") { setNextDate(""); setNextNote(""); setPending({ lead, target: overId }); return; }
     moveTo(lead, overId);

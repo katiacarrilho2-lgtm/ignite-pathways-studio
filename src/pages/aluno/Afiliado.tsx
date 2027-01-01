@@ -57,7 +57,7 @@ export default function AlunoAfiliado() {
           supabase.from("enrollment_applications")
             .select("id,created_at,status,full_name,email,phone,course_title,promo_code")
             .order("created_at", { ascending: false }),
-          supabase.from("crm_leads").select("id,nome,telefone,email,estagio,created_at").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(100),
+          supabase.rpc("affiliate_crm_leads"),
         ]);
         setRefs((r ?? []) as Ref[]);
         if (program) setSettings(program);
